@@ -102,12 +102,15 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
 .sheet{width:100%;aspect-ratio:297/210;position:relative;overflow:hidden;box-shadow:0 4px 18px rgba(31,42,68,.13);background:var(--paper)}
 .sheet>.page{position:absolute;top:0;left:0;transform-origin:0 0}
 .empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:40px 24px;text-align:center;color:var(--mute)}
+.aibar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:6px}.aibar[hidden]{display:none}
+.aitxt{font-size:13px;color:var(--accent);margin-bottom:8px;max-width:420px;margin-left:auto}
+.aibadge{display:inline-block;background:var(--gold);color:#fff;font-size:12px;border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:middle}
 .prog{height:8px;background:#e4dccb;border-radius:4px;overflow:hidden;margin-top:8px;display:none}.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 @media(max-width:600px){.ptabs{grid-template-columns:1fr}}
 </style>
 <section class="view" id="v-proposal" aria-labelledby="pv-t">
   <div class="ptop"><div><div class="stepname">PROPOSAL</div><h1 class="vt" id="pv-t">おふたりへの3つのご提案</h1><p class="sub" id="pvSub" style="margin:0"></p></div>
-    <div style="text-align:right"><button class="btn gold" id="savePdf">このプランをPDFにする</button><a class="btn pri" id="pdfLink" style="display:none;align-items:center;text-decoration:none;margin-left:8px">PDFを保存</a><div class="prog" id="prog"><i></i></div><div id="progTxt" style="font-size:13px;color:var(--mute)"></div></div></div>
+    <div style="text-align:right"><div class="aibar" id="aiBar" hidden><button class="btn ghost" id="aiBtn">AIで文章を書き下ろす</button><button class="btn ghost" id="aiStop" hidden>止める</button><button class="link" id="aiUndo" hidden>元の文章に戻す</button></div><div id="aiTxt" class="aitxt"></div><button class="btn gold" id="savePdf">このプランをPDFにする</button><a class="btn pri" id="pdfLink" style="display:none;align-items:center;text-decoration:none;margin-left:8px">PDFを保存</a><div class="prog" id="prog"><i></i></div><div id="progTxt" style="font-size:13px;color:var(--mute)"></div></div></div>
   <div class="ptabs" id="ptabs"></div>
   <div class="sheets" id="sheets"><div class="empty">アンケートに回答すると、ここに提案書が表示されます。</div></div>
 </section>
@@ -420,7 +423,8 @@ const PURP={
  "新しさ・自分たちらしさ":{w:"新しさ",c:"誰も見たことのない、ふたりの結婚式。",ideas:[["演出","会場全体を使ったマッピング","壁と天井いっぱいに広がる光の演出で、まったく新しい体験を。"],["進行","型にとらわれない進行","定番の演出にこだわらず、ふたりがやりたいことで組み立てます。"],["アイテム","話題になるフォトスポット","オリジナルのフォトスポットとハッシュタグで、ゲストと一緒に盛り上げます。"]]},
  "家族の絆":{w:"家族",c:"家族になる日を、家族と一緒に。",ideas:[["挙式","両家の家族が見守る誓い","ベールダウンやエスコートを、ご家族にお願いします。"],["披露宴","両家の歩みをマッピングで","ふたりの家族の写真で、両家がひとつになる物語を描きます。"],["お開き","家族への感謝と記念品","花嫁の手紙と、ご両親への記念品贈呈で締めくくります。"]]},
 };
-function wtheme(a){const ps=(a.purpose||[]).filter(x=>PURP[x]);const p1=PURP[ps[0]]||PURP["ふたりの価値観を表現"],p2=PURP[ps[1]];
+function wtheme(a,ai){if(ai&&ai.theme&&ai.theme.word){const t=ai.theme;return {w:String(t.word),c:String(t.catch||""),ideas:(Array.isArray(t.ideas)&&t.ideas.length?t.ideas.slice(0,3).map(x=>[String(x.scene||""),String(x.title||""),String(x.desc||"")]):wtheme(a).ideas),tx:(a.purposeTx||"").trim(),list:(a.purpose||[])}}
+ const ps=(a.purpose||[]).filter(x=>PURP[x]);const p1=PURP[ps[0]]||PURP["ふたりの価値観を表現"],p2=PURP[ps[1]];
   return {w:p2?p1.w+"と"+p2.w:p1.w,c:p1.c,ideas:[p1.ideas[0],p1.ideas[1],p2?p2.ideas[2]:p1.ideas[2]],tx:(a.purposeTx||"").trim(),list:ps}}
 const PAL={"ホワイト・アイボリー":[["#ffffff","ホワイト"],["#f3ede1","アイボリー"],["#c9a96a","ゴールド"],["#7d8b6a","グリーン"]],"ゴールド・シャンパン":[["#ffffff","ホワイト"],["#e8d9b5","シャンパン"],["#b08d4e","ゴールド"],["#d9b8b0","ローズ"]],"ネイビー・ブルー":[["#f6efe2","アイボリー"],["#1f2a44","ネイビー"],["#c9a96a","ゴールド"],["#8aa1c1","ブルー"]],"ピンク・ローズ":[["#ffffff","ホワイト"],["#f2d4d2","ピンク"],["#c9707a","ローズ"],["#c9a96a","ゴールド"]],"グリーン・ナチュラル":[["#f6f1e6","リネン"],["#a7b79a","セージ"],["#5f7254","グリーン"],["#c8a978","ベージュ"]],"テラコッタ・秋色":[["#f6efe2","アイボリー"],["#a4573f","テラコッタ"],["#6e3b3b","ボルドー"],["#c9a96a","ゴールド"]]};
 const MOODQ={"クラシック・格調高く":"光のチャペルで、はじまりの誓いを。","プリンセス・華やか":"憧れを、ひとつ残らず叶える一日を。","ナチュラル・ガーデン":"緑と光に包まれる、やさしい一日を。","モダン・スタイリッシュ":"洗練された空間で、ふたりらしく。","アットホーム・少人数":"大切な人と、ゆっくり語らう一日を。"};
@@ -556,21 +560,23 @@ function ph(slot,i=0,cls="",cap=""){const u=phu(slot,i);const lab=(SLOTS.find(s=
   return u?`<div class="ph ${cls}" style="background-image:url('${esc(u)}')"></div>`:`<div class="ph ph-e ${cls}"><span>PHOTO<small>${cap||lab}</small></span></div>`}
 const ft=(n,l)=>`<div class="foot${l?" l":""}">${esc(SET.name)}　｜　${n}</div>`;
 function pages(S,pi){
+  const AI=S.ai||null; if(AI) S.wt=wtheme(S.a,AI); else S.wt=wtheme(S.a);
   const P=S.plans[pi],a=S.a,out=[];let n=0;const pg=h=>{n++;out.push(h.replace("{N}",n))};
   const run=`<div class="run">PLAN ${P.key}　${P.name}</div>`;
   const nm1=esc(a.groom||"新郎"),nm2=esc(a.bride||"新婦");
   const cp=(c,q)=>S.plans[q].rows.filter(r=>r.c===c).reduce((s,r)=>s+r.v,0);
   pg(`<div class="page cover">${ph("cover",pi,"cvph")}<div class="cvr"><div class="cvt">WEDDING PLAN PROPOSAL</div><div><div class="cvt">PLAN ${P.key}　｜　${P.tag}</div><h1>${P.name}</h1><div class="en" style="color:var(--gold2)">${P.en}</div><div class="rule"></div><div class="cvfor">${nm1} 様<br>${nm2} 様</div></div><div class="cvb">${esc(SET.name)}<br><small>${esc(SET.addr)}<br>ご提案日　${new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"})}</small></div></div></div>`);
-  pg(`<div class="page"><div class="split">${ph("chapel",0,"big")}<div class="side greet"><div class="en">Greeting</div><h2>ごあいさつ</h2><p>${nm1} 様、${nm2} 様<br>このたびは${esc(SET.name)}にお越しいただき、誠にありがとうございました。</p><p>ご来館時にお答えいただいたアンケートをもとに、おふたりのための結婚式を3つのプランにまとめました。本書はそのうちの「PLAN ${P.key}　${P.name}」です。</p><p>挙式、会場コーディネート、お花、お料理、お飲物、衣裳、引出物まで、結婚式に必要なすべてを写真とともに一冊にしています。当日の光景を思い描きながら、ページをめくっていただければ幸いです。</p><div class="sign">${esc(SET.name)}<br>ウエディングプランナー一同</div></div></div>${ft("{N}")}</div>`);
+  pg(`<div class="page"><div class="split">${ph("chapel",0,"big")}<div class="side greet"><div class="en">Greeting</div><h2>ごあいさつ</h2>${AI&&AI.greeting?`<p>${nm1} 様、${nm2} 様</p>`+String(AI.greeting).split(/\n+/).filter(x=>x.trim()).slice(0,4).map(x=>`<p>${esc(x)}</p>`).join("")+`<p style="font-size:9pt;color:var(--mute)">本書は「PLAN ${P.key}　${P.name}」のご提案です。</p>`:`<p>${nm1} 様、${nm2} 様<br>このたびは${esc(SET.name)}にお越しいただき、誠にありがとうございました。</p><p>ご来館時にお答えいただいたアンケートをもとに、おふたりのための結婚式を3つのプランにまとめました。本書はそのうちの「PLAN ${P.key}　${P.name}」です。</p><p>挙式、会場コーディネート、お花、お料理、お飲物、衣裳、引出物まで、結婚式に必要なすべてを写真とともに一冊にしています。当日の光景を思い描きながら、ページをめくっていただければ幸いです。</p>`}<div class="sign">${esc(SET.name)}<br>ウエディングプランナー一同</div></div></div>${ft("{N}")}</div>`);
   const AR=[["お名前",`${nm1} 様（${esc(a.gAge||"−")}歳）・${nm2} 様（${esc(a.bAge||"−")}歳）`],["ご希望時期",`${esc(a.when||"−")}${a.season&&a.season!=="未定"?"（"+esc(a.season)+"）":""}`],["ゲスト人数",`約${S.G}名${S.far?`（遠方ゲスト 約${S.far}名）`:""}`],["ご予算",esc(a.budget||"−")],["挙式スタイル",esc(a.style||"−")],["理想の雰囲気",esc((a.mood||[]).join("／")||"−")],["テーマカラー",esc(a.color||"おまかせ")],["結婚式のテーマ",esc(S.wt.list.join("・")||"−")],["大切にしたいこと",S.prio.map((x,i)=>"①②③"[i]+esc(x)).join("　")||"−"],["出会い・趣味",esc([a.meetTx||a.meet,a.hobbyTx||(a.hobby||[]).join("・")].filter(Boolean).join("／")||"−")],["マッピング",esc(a.map||"−")],["気がかり",esc((a.worry||[]).join("、")||"特になし")]];
   const why=[`大切にしたい「${S.prio[0]||"おもてなし"}」はしっかり押さえつつ、会場がもともと持つ美しさを主役にして、ご予算の${P.pct}％に収めたプランです。`,`${S.prio.length?`「${S.prio.join("」「")}」`:"大切なこと"}にワンランク上を。テーマ「${S.th.w}」を会場・招待状・ケーキ・マッピングまで一貫させ、ゲストに「ふたりらしい」と感じてもらえるプランです。`,`一生に一度の日だからこそ、すべてに妥協しないプラン。料理・装花・衣裳を最上級にし、マッピング${P.maps.length}種で入場からお開きまでを一本の物語として演出します。`][pi];
-  pg(`<div class="page pad">${run}<div class="en">Your Answers</div><h2>おふたりのご回答と、このプランを選んだ理由</h2><div class="c2"><div><table class="ans">${AR.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table></div><div><div class="dg"><div class="k">おふたりのウエディングタイプ</div><div class="t">${S.typeName}</div><ul><li>結婚式のテーマは「${esc(S.wt.w)}」</li>${S.prio.map(x=>`<li>「${esc(x)}」を大切に</li>`).join("")}<li>雰囲気は「${esc(S.mood)}」</li><li>テーマは「${esc(S.th.w)}」</li></ul></div><div class="why"><b>PLAN ${P.key} を選んだ理由</b>${pi===S.rec?"（いちばんのおすすめ）":""}<br>${esc(why)}</div></div></div>${ft("{N}")}</div>`);
+  const aip=AI&&AI.plans&&AI.plans[P.key]||null;
+  pg(`<div class="page pad">${run}<div class="en">Your Answers</div><h2>おふたりのご回答と、このプランを選んだ理由</h2><div class="c2"><div><table class="ans">${AR.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table></div><div><div class="dg"><div class="k">おふたりのウエディングタイプ</div><div class="t">${S.typeName}</div><ul><li>結婚式のテーマは「${esc(S.wt.w)}」</li>${S.prio.map(x=>`<li>「${esc(x)}」を大切に</li>`).join("")}<li>雰囲気は「${esc(S.mood)}」</li><li>テーマは「${esc(S.th.w)}」</li></ul></div><div class="why"><b>PLAN ${P.key} を選んだ理由</b>${pi===S.rec?"（いちばんのおすすめ）":""}<br>${esc(aip&&aip.why||why)}</div></div></div>${ft("{N}")}</div>`);
   pg(`<div class="page"><div class="split">${ph("chapel",1,"big")}<div class="side"><div class="en">Wedding Theme</div><h2>おふたりの結婚式のテーマ</h2><div class="thk">何のために、結婚式をするのか。</div><div class="thw">「${esc(S.wt.w)}」</div><div class="thc">${esc(S.wt.c)}</div>${S.wt.tx?`<div class="qt">${esc(S.wt.tx)}<small>おふたりのご回答より</small></div>`:""}<div class="ths"><h4>このテーマを、結婚式のかたちに</h4>${S.wt.ideas.map(x=>`<div class="ti"><em>${x[0]}</em><div><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div></div>`).join("")}</div></div></div>${ft("{N}")}</div>`);
-  pg(`<div class="page pad">${run}<div class="en">Only for You</div><h2>おふたりだけのオリジナルウエディング</h2><div class="olead"><div class="tm">テーマ「${esc(S.wt.w)}」×モチーフ「${esc(S.th.w)}」</div><p>結婚式のテーマを軸に、アンケートのご回答からおふたりらしさをかたちにしました。</p></div><div class="og">${origIdeas(S).map((o,j)=>`<div class="oc">${ph(o.img,o.i||j)}<div class="ob"><div class="oa"><b>ご回答｜${o.q}</b>${esc(o.a)}</div><div class="ow">▼</div><div class="oi">${esc(o.t)}</div><p class="od">${esc(o.d)}</p></div></div>`).join("")}</div>${ft("{N}")}</div>`);
+  pg(`<div class="page pad">${run}<div class="en">Only for You</div><h2>おふたりだけのオリジナルウエディング</h2><div class="olead"><div class="tm">テーマ「${esc(S.wt.w)}」×モチーフ「${esc(S.th.w)}」</div><p>結婚式のテーマを軸に、アンケートのご回答からおふたりらしさをかたちにしました。</p></div><div class="og">${(AI&&Array.isArray(AI.orig)&&AI.orig.length>=3?AI.orig.slice(0,6).map((x,j)=>({img:SLOTS.some(z=>z[0]===x.photo)?x.photo:["table","mapping","drink","flower","cake","gift"][j%6],i:j,q:String(x.label||"ご回答"),a:String(x.answer||""),t:String(x.title||""),d:String(x.desc||"")})):origIdeas(S)).map((o,j)=>`<div class="oc">${ph(o.img,o.i||j)}<div class="ob"><div class="oa"><b>ご回答｜${o.q}</b>${esc(o.a)}</div><div class="ow">▼</div><div class="oi">${esc(o.t)}</div><p class="od">${esc(o.d)}</p></div></div>`).join("")}</div>${ft("{N}")}</div>`);
   const cq=[MOODQ[S.mood]||MOODQ["クラシック・格調高く"],`ふたりの${S.th.w}は、ここから続いていく。`,"一生に一度の、ロイヤルな一日を。"][pi];
   const lead=["会場の美しさを主役に、費用を賢くおさえたプラン。",`おふたりの「${S.th.w}」をテーマに、出会いから今日までを映像と光で物語るプラン。`,"料理・装花・演出のすべてを最上級に。ゲストの記憶に残る、特別な一日のためのプラン。"][pi];
   const kws=[S.mood.split("・")[0],S.th.w,...S.prio.map(x=>x.replace("・","")),pi===2?"最上級":pi===1?"ストーリー":"上品"];
-  pg(`<div class="page"><div class="split rev">${ph("hall",pi,"big")}<div class="side"><div class="en">Concept</div><h2>プランのコンセプト</h2><div class="bigq">${esc(cq)}</div><p class="lead">${esc(lead)}</p><div class="en" style="margin-top:6mm">Theme Color</div><div class="sws">${S.pal.map(c=>`<div class="sw"><i style="background:${c[0]}"></i><span>${c[1]}</span></div>`).join("")}</div><div class="en">Keyword</div><div class="kw">${kws.map(k=>`<span>${esc(k)}</span>`).join("")}</div></div></div>${ft("{N}",1)}</div>`);
+  pg(`<div class="page"><div class="split rev">${ph("hall",pi,"big")}<div class="side"><div class="en">Concept</div><h2>プランのコンセプト</h2><div class="bigq">${esc(aip&&aip.concept||cq)}</div><p class="lead">${esc(aip&&aip.lead||lead)}</p><div class="en" style="margin-top:6mm">Theme Color</div><div class="sws">${S.pal.map(c=>`<div class="sw"><i style="background:${c[0]}"></i><span>${c[1]}</span></div>`).join("")}</div><div class="en">Keyword</div><div class="kw">${kws.map(k=>`<span>${esc(k)}</span>`).join("")}</div></div></div>${ft("{N}",1)}</div>`);
   pg(`<div class="page pad">${run}<div class="en">Overview</div><h2>PLAN ${P.key} の全体像</h2><div class="ovg">${CATS.map(c=>{const v=cp(c[0],pi);const first=c[0]===4?`コース ${yen(P.foodU)}円`:esc(P.items[c[0]][0][0]);return `<div class="ov">${ph(c[3],pi)}<div class="t"><b>${c[1]}</b>${first}<br><em>${v?yen(v)+"円":"含まれます"}</em></div></div>`}).join("")}</div><div class="tbar"><div><div class="l">お見積り総額（税込・ゲスト${S.G}名）</div><div class="v">${yen(P.total)}<small>円</small></div></div><div class="s">ご祝儀想定 ${yen(P.gift)}円 を差し引いた<br>おふたりのご負担目安　<b>${yen(P.self)}円</b></div></div>${ft("{N}")}</div>`);
   const mstart=9+12, nmap=P.maps.length;
   pg(`<div class="page pad">${run}<div class="en">Contents</div><h2>結婚式のすべてを、この一冊に</h2><div class="idxs">${CATS.map((c,i)=>`<div class="ix">${ph(c[3],1)}<div class="t"><b>${String(c[0]).padStart(2,"0")}</b>${c[1]}<span>P.${9+i}</span></div></div>`).join("")}<div class="ix">${ph("mapping",0)}<div class="t"><b>13</b>マッピング<span>P.${mstart}</span></div></div><div class="ix">${ph("hall",2)}<div class="t"><b>14</b>当日の流れ<span>P.${mstart+1+nmap}</span></div></div><div class="ix">${ph("paper",0)}<div class="t"><b>15</b>お見積り<span>P.${mstart+2+nmap}</span></div></div></div>${ft("{N}")}</div>`);
@@ -585,6 +591,7 @@ function pages(S,pi){
     "エンドスタート":{no:"03",en:"End Start",nm:"エンドスタートマッピング",when:"お開き前・謝辞のあと（約2分）",d:"お開き前の約2分。ゲスト全員の名前が星座のように浮かび、「おわりは、ふたりのはじまり」へ。",st:["今日1日を振り返る光の粒が天井から降りそそぐ","ゲスト全員の名前が星座のように壁に浮かぶ","「おわりは、ふたりのはじまり」のメッセージ","新しい家族の道がまっすぐ扉へ延び、退場へ"],pt:"感謝を伝え、余韻を残す。結婚式の「最後の記憶」をつくります。"}};
   pg(`<div class="page pad">${run}<div class="en">Original Projection Mapping</div><h2>オリジナル・プロジェクションマッピング</h2><p class="lead" style="margin-bottom:4mm">披露宴会場の壁と天井いっぱいに、おふたりの物語を描くオリジナル映像。1種 ${yen(P.mapUnit)}円（税別）で、PLAN ${P.key} には ${nmap}種を収録しています。</p><div class="mov">${Object.keys(MP).map((k,i)=>{const m=MP[k],inc=P.maps.includes(k);return `<div class="mo">${ph("mapping",i)}<div class="b"><div class="en">${m.no}　${m.en} Mapping</div><h4>${m.nm}</h4><p>${esc(m.d)}</p><div class="st ${inc?"in":"op"}">${inc?"このプランに含まれます":"オプション追加　"+yen(P.mapUnit)+"円（税別）"}</div></div></div>`}).join("")}</div>${ft("{N}")}</div>`);
   Object.keys(MP).forEach((k,i)=>{if(!P.maps.includes(k))return;const m=MP[k];
+    const aim=AI&&AI.mapping&&AI.mapping[{"オープニング":"opening","プロフィール":"profile","エンドスタート":"endstart"}[k]];if(Array.isArray(aim)&&aim.length>=4)m.st=aim.slice(0,4).map(String);
     pg(`<div class="page"><div class="split">${ph("mapping",i,"big")}<div class="side"><div class="ct"><span class="cno">${m.no}</span><div><span class="en">${m.en} Mapping</span><h3>${m.nm}</h3></div></div><div class="mm"><div><b>上映タイミング</b>${m.when}</div><div><b>料金</b>${yen(P.mapUnit)}円（税別）</div></div><div class="board">${m.st.map((s,j)=>`<div class="fr">${ph("mapping",i+j+1)}<p><b>${j+1}</b>${esc(s)}</p></div>`).join("")}</div><p class="intro" style="margin:0;color:var(--navy)">${m.pt}</p></div></div><div class="imn">※写真はイメージです</div>${ft("{N}")}</div>`)});
   const has=k=>P.maps.includes(k);
   const TL=[["11:00","挙式","chapel","誓いのセレモニー"],["11:30","アフターセレモニー","garden",(a.stage||[]).includes("フラワーシャワー")?"フラワーシャワーで祝福を":"ゲストと記念撮影"],["12:00","披露宴入場","mapping",has("オープニング")?"オープニングマッピングで華やかに":"華やかに入場"],["12:15","乾杯・お食事","drink","シェフ特製のフレンチを"],["12:45","ケーキ入刀","cake","笑顔のシャッターチャンス"],["13:10","お色直し中座","mapping",has("プロフィール")?"プロフィールマッピングでふたりの物語を":"ゲストはご歓談"],["13:40","再入場・歓談","dress","テーブルラウンドでゲストのもとへ"],["14:20",(a.stage||[]).includes("花嫁の手紙")?"花嫁の手紙・謝辞":"謝辞","flower","ご両親への感謝を"],["14:35","お開き","mapping",has("エンドスタート")?"エンドスタートマッピングで新しい門出へ":"感謝を込めて"],["15:00","送賓","gift",pi===2?"プチギフトを手渡しでお見送り":"ゲストお一人おひとりにご挨拶"]];
@@ -595,7 +602,7 @@ function pages(S,pi){
   pg(`<div class="page"><div class="split rev">${ph("table",pi+1,"big")}<div class="side"><div class="en">Q &amp; A</div><h2>よくあるご質問</h2>${FAQ.map(q=>`<div class="fq"><b>${q[0]}</b><p>${q[1]}</p></div>`).join("")}</div></div>${ft("{N}",1)}</div>`);
   const NS=[["cover","STEP 1","プランのご決定","このプランをベースに、入れ替えたい項目があればお気軽にご相談ください。"],["paper","STEP 2","打ち合わせ","衣裳・お料理・装花・ペーパーアイテムを、担当プランナーと順に決めていきます。"],["mapping","STEP 3","マッピング制作・試写","写真とエピソードをお預かりして制作。挙式の約1か月前に会場で試写します。"],["photo","STEP 4","結婚式当日","光と映像で、ふたりの物語がゲストの記憶に残る一日へ。"]];
   pg(`<div class="page pad">${run}<div class="en">Next Step</div><h2>これからの流れ</h2><div class="nsteps">${NS.map((s,j)=>`<div class="ns">${ph(s[0],j+2)}<div class="t"><i>${s[1]}</i><h4>${s[2]}</h4><p>${s[3]}</p></div></div>`).join("")}</div><div class="ctc"><div class="t">ご不明な点は、担当プランナーまでお気軽にどうぞ。</div><div class="d">${esc(SET.name)}<br>${esc(SET.addr)}${SET.tel?"<br>TEL "+esc(SET.tel):""}</div></div>${ft("{N}")}</div>`);
-  pg(`<div class="page back"><div class="v">WEDDING PLAN PROPOSAL</div><div class="rule"></div><div class="m">おふたりの物語の、<br>いちばん美しい一日を。</div><div class="rule"></div><div class="v">${esc(SET.name)}</div></div>`);
+  pg(`<div class="page back"><div class="v">WEDDING PLAN PROPOSAL</div><div class="rule"></div><div class="m">${AI&&AI.closing?esc(AI.closing):"おふたりの物語の、<br>いちばん美しい一日を。"}</div><div class="rule"></div><div class="v">${esc(SET.name)}</div></div>`);
   return out.map(h=>h.replace('<div class="page',`<div class="page p${P.key}`));
 }
 
@@ -614,6 +621,65 @@ function origIdeas(S){
   return o.slice(0,6);
 }
 
+function regen(){const ai=CUR&&CUR.ai,id=CUR&&CUR.id;CUR=gen(CUR.a);CUR.ai=ai;CUR.id=id}
+let SAMPLE_FN=null, aiCtl=null;
+function aiPrompt(S){
+  const a=S.a, slots=SLOTS.map(x=>x[0]+"（"+x[1]+"）").join("、");
+  const plans=S.plans.map(P=>`PLAN ${P.key}「${P.name}」：${P.tag}、総額${yen(P.total)}円、マッピング${P.maps.join("・")||"なし"}`).join("\n");
+  return `あなたは結婚式場「${SET.name}」のベテランウエディングプランナーです。下見に来たカップルのアンケート回答をもとに、提案書に載せる文章を日本語で書き下ろしてください。
+
+【書き方】
+・上品で温かく、カップルの言葉や具体的なエピソードを必ず使い、このふたりにしか書けない内容にする
+・誇張や約束（金額・割引・会場にない設備など）は書かない。会場の具体的な設備名は、回答や下の情報にあるものだけ使う
+・敬語は「〜です・ます」。カップルは「おふたり」「${a.groom||"新郎"}様・${a.bride||"新婦"}様」と呼ぶ
+・文字数の上限を必ず守る
+
+【アンケート回答】
+${JSON.stringify(a,null,1)}
+
+【提案している3つのプラン】
+${plans}
+自動で決めたモチーフ：「${S.th.w}」／テーマカラー：${S.pal.map(x=>x[1]).join("・")}
+
+【出力】次の形のJSONだけを返してください（説明文は不要）。
+{
+ "theme": {"word": "結婚式のテーマを表す言葉（2〜6文字。例：感謝と決意）", "catch": "テーマのキャッチコピー（20文字以内）",
+   "ideas": [{"scene":"挙式など場面名（4文字以内）","title":"テーマを形にする具体案（20文字以内）","desc":"説明（50文字以内）"} を3つ]},
+ "greeting": "ごあいさつの本文。2〜3段落を改行で区切る。全体で220文字以内。宛名は不要",
+ "orig": [{"label":"回答の項目名（12文字以内）","answer":"回答の要約（20文字以内）","title":"それを形にした演出・アイテム（18文字以内）","desc":"説明（55文字以内）","photo":"次から1つ：${slots}"} を6つ],
+ "plans": {"A":{"concept":"PLAN Aのコンセプトの一文（24文字以内）","lead":"説明（60文字以内）","why":"このふたりにPLAN Aを勧める理由（90文字以内）"}, "B":{同じ形}, "C":{同じ形}},
+ "mapping": {"opening":["オープニングマッピングの絵コンテ4場面（各30文字以内）"], "profile":["プロフィールマッピング4場面"], "endstart":["エンドスタートマッピング4場面"]},
+ "closing": "提案書の最後に添えるひとこと（30文字以内、途中で改行しない）"
+}`;
+}
+window.aiState=aiState;function aiState(){
+  const has=!!(CUR&&CUR.ai);
+  $("#aiBtn").textContent=has?"AIで書き直す":"AIで文章を書き下ろす";
+  $("#aiUndo").hidden=!has;
+  $("#pv-t").innerHTML="おふたりへの3つのご提案"+(has?'<span class="aibadge">AI書き下ろし</span>':"");
+}
+async function aiWrite(){
+  if(!SAMPLE_FN||!CUR) return;
+  aiCtl=new AbortController();
+  $("#aiBtn").disabled=true;$("#aiStop").hidden=false;
+  $("#aiTxt").textContent="AIがおふたりのための文章を書いています…（30秒〜1分ほど）";
+  try{
+    const r=await SAMPLE_FN.json(aiPrompt(CUR),{signal:aiCtl.signal,cache:false});
+    if(!r||typeof r!=="object"||!r.theme) throw {code:"invalid_json"};
+    CUR.ai=r; showProposal(); aiState();
+    $("#aiTxt").textContent="書き下ろしました。お渡しする前に、内容を必ず確認してください。";
+    const db=await use("db"); try{ if(db&&CUR.id) await db.doc("responses/"+CUR.id).update({ai:r}) }catch(e){}
+  }catch(e){
+    const c=e&&e.code;
+    $("#aiTxt").textContent=c==="cancelled"?"止めました。":c==="not_granted"||c==="sampling_disabled"?"AIの利用が許可されていません。":c==="rate_limited"?"混み合っています。少し時間をおいてお試しください。":c==="invalid_json"?"うまく書けませんでした。もう一度お試しください。":"書き下ろせませんでした。もう一度お試しください。";
+    if(c==="not_granted"||c==="sampling_disabled") $("#aiBar").hidden=true;
+  }finally{$("#aiBtn").disabled=false;$("#aiStop").hidden=true}
+}
+$("#aiBtn").onclick=aiWrite;
+$("#aiStop").onclick=()=>aiCtl&&aiCtl.abort();
+$("#aiUndo").onclick=()=>{if(!CUR)return;CUR.ai=null;showProposal();aiState();$("#aiTxt").textContent="元の文章に戻しました。"};
+use("sample").then(f=>{SAMPLE_FN=f;if(f)$("#aiBar").hidden=false});
+
 /* ================= 提案書ビュー ================= */
 let CUR=null, curP=1;
 function showProposal(){
@@ -622,7 +688,7 @@ function showProposal(){
   $("#pvSub").textContent=`${S.a.groom||"新郎"} 様・${S.a.bride||"新婦"} 様　ゲスト${S.G}名　ご予算 ${S.a.budget||"未回答"}`;
   $("#ptabs").innerHTML=S.plans.map(P=>`<button class="ptab" data-p="${P.p}" aria-pressed="${P.p===curP}">${P.p===S.rec?'<span class="rec">おすすめ</span>':""}<div class="pl">PLAN ${P.key}　｜　${P.tag}</div><div class="pn">${P.name}</div><div class="pp">${yen(P.total)}<small>円（税込）</small></div></button>`).join("");
   $("#sheets").innerHTML=pages(S,curP).map(h=>`<div class="sheet">${h}</div>`).join("");
-  fit();
+  fit(); if(window.aiState) aiState();
 }
 function fit(){document.querySelectorAll(".sheet").forEach(s=>{const p=s.firstElementChild;if(p)p.style.transform=`scale(${s.clientWidth/1123})`})}
 const ro=new ResizeObserver(fit); ro.observe($("#sheets"));
@@ -630,8 +696,8 @@ $("#ptabs").addEventListener("click",e=>{const b=e.target.closest(".ptab");if(b)
 
 async function finish(){
   if(!ANS.budget){toast("Q5 ご予算を選んでください");step=0;renderQs();return}
-  CUR=gen(ANS); curP=CUR.rec; go("proposal"); showProposal();
-  const rec={id:String(Date.now()),at:new Date().toLocaleString("ja-JP"),ans:ANS};
+  CUR=gen(ANS); curP=CUR.rec; const rid=String(Date.now()); CUR.id=rid; go("proposal"); showProposal(); $("#aiTxt").textContent="";
+  const rec={id:rid,at:new Date().toLocaleString("ja-JP"),ans:ANS};
   const db=await use("db");
   try{ if(db) await db.doc("responses/"+rec.id).set(rec); else {const h=ls.get("wpm_hist",[]);h.unshift(rec);ls.set("wpm_hist",h.slice(0,50))} }catch(e){}
 }
@@ -670,7 +736,7 @@ async function loadHist(){
   try{ if(db){const s=await db.collection("responses").orderBy("id","desc").limit(60).get();list=s.docs.map(d=>d.data())} else list=ls.get("wpm_hist",[]) }catch(e){list=ls.get("wpm_hist",[])}
   if(!list.length){el.innerHTML='<div class="empty">まだ回答はありません。</div>';return}
   el.innerHTML=list.map((r,i)=>`<div class="hi"><div><b>${esc(r.ans.groom||"新郎")} 様・${esc(r.ans.bride||"新婦")} 様</b><br><span>${esc(r.at)}　ゲスト${esc(r.ans.guests)}名　${esc(r.ans.budget||"")}</span></div><button class="btn ghost" data-i="${i}">提案書を開く</button></div>`).join("");
-  el.onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;ANS=JSON.parse(JSON.stringify(list[+b.dataset.i].ans));save();CUR=gen(ANS);curP=CUR.rec;go("proposal");showProposal()};
+  el.onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;const it=list[+b.dataset.i];ANS=JSON.parse(JSON.stringify(it.ans));save();CUR=gen(ANS);CUR.id=it.id;CUR.ai=it.ai?JSON.parse(JSON.stringify(it.ai)):null;curP=CUR.rec;go("proposal");showProposal()};
 }
 
 /* ================= 設定 ================= */
@@ -679,7 +745,7 @@ $("#saveSet").onclick=async()=>{
   SET={name:$("#sName").value.trim()||"式場名",addr:$("#sAddr").value.trim(),tel:$("#sTel").value.trim(),giftPer:+String($("#sGift").value).replace(/\D/g,"")||30000};
   fillSet(); const db=await use("db");
   ls.set("wpm_set",SET);$("#setNote").textContent="この端末に保存しました"
-  if(CUR){CUR=gen(CUR.a);showProposal()}
+  if(CUR){regen();showProposal()}
 };
 const num=v=>{const n=+String(v).replace(/[^\d]/g,"");return isFinite(n)?n:0};
 function renderPr(){
@@ -689,7 +755,7 @@ function renderPr(){
 async function savePrices(){
   const db=await use("db");
   ls.set("wpm_pr",{prices:PRICES,opts:OPTS});$("#prNote").textContent="この端末に保存しました"
-  if(CUR){CUR=gen(CUR.a);showProposal()}
+  if(CUR){regen();showProposal()}
 }
 $("#savePr").onclick=()=>{
   const P2={},O2={};
