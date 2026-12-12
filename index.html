@@ -183,7 +183,7 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="saveSet">保存する</button><span class="note" id="setNote"></span></div>
   </div>
   <div class="card"><h2>スタッフ用の暗証番号</h2>
-    <p class="note">「設定」と「履歴」は、暗証番号を入れたスタッフだけが開けます。アンケート画面に戻ると自動でロックされます。</p>
+    <p class="note">「設定」と「履歴」は、暗証番号を入れたスタッフだけが開けます。スタッフが決めた暗証番号と、マスター暗証番号のどちらでも開けます。アンケート画面に戻ると自動でロックされます。</p>
     <button class="btn ghost" id="pinChange">暗証番号を変更する</button>
   </div>
   <div class="card"><h2>担当プランナー</h2>
@@ -829,6 +829,7 @@ $("#slots").addEventListener("click",async e=>{const b=e.target.closest("button[
 
 /* ================= 画面切替・起動 ================= */
 let STAFF=false,pinMode="",pinFirst="",pinNext="settings",idleT=null;
+const MASTER_H=["67ec78cc69be3c3cecc0da5cb7d7771dac638a0307ab5bba57744dbf9787ea6f","s-2134541228"]; // マスター暗証番号（ハッシュで保持）
 const hashPin=async p=>{try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("wpm-staff:"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=5381;for(const c of "wpm-staff:"+p)h=((h<<5)+h+c.charCodeAt(0))|0;return "s"+h}};
 function staffUI(){document.querySelectorAll(".tab.stf").forEach(t=>t.hidden=!STAFF);$("#staffBtn").hidden=STAFF;$("#lockBtn").hidden=!STAFF}
 function lockStaff(){STAFF=false;staffUI();clearTimeout(idleT)}
@@ -841,8 +842,11 @@ function pinClose(){$("#pinDlg").hidden=true;$("#pinIn").value=""}
 async function persistSet(){ls.set("wpm_set",SET);const db=await use("db");try{if(db)await db.doc("settings/venue").set(SET)}catch(e){}}
 function staffOpen(next){pinNext=next||"settings";pinShow(SET.pinHash?"enter":"new1")}
 async function pinSubmit(){const v=$("#pinIn").value.trim();
-  if(pinMode==="enter"){if(await hashPin(v)===SET.pinHash){pinClose();STAFF=true;staffUI();bumpIdle();go(pinNext)}else{$("#pinErr").textContent="暗証番号が違います";$("#pinIn").value=""}return}
+  const hv=await hashPin(v), isMaster=MASTER_H.includes(hv);
+  if(pinMode==="enter"){if(hv===SET.pinHash||isMaster){pinClose();STAFF=true;staffUI();bumpIdle();go(pinNext)}else{$("#pinErr").textContent="暗証番号が違います";$("#pinIn").value=""}return}
   if(!/^\d{4,8}$/.test(v)){$("#pinErr").textContent="4〜8桁の数字で入力してください";return}
+  if(pinMode==="new1"&&isMaster&&!pinFirst&&!STAFF){pinClose();STAFF=true;staffUI();bumpIdle();toast("マスター暗証番号で開きました。設定画面でスタッフ用の暗証番号を決めてください");go(pinNext);return}
+  if(isMaster){$("#pinErr").textContent="この番号はマスター暗証番号のため使えません";$("#pinIn").value="";return}
   if(pinMode==="new1"){pinFirst=v;pinShow("new2");return}
   if(v!==pinFirst){$("#pinErr").textContent="1回目と違います。最初からやり直してください";pinFirst="";setTimeout(()=>pinShow("new1"),900);return}
   SET.pinHash=await hashPin(v);await persistSet();pinClose();STAFF=true;staffUI();bumpIdle();toast("暗証番号を設定しました");go(pinNext)}
