@@ -287,7 +287,8 @@ table.play td.hl{color:var(--fuji);font-weight:600}
 .form .fr div{flex:1;padding:2.6mm 3mm;color:#333}
 #render{position:fixed;left:-10000px;top:0}
 .dlg[hidden]{display:none!important}.sbtn{font-size:13px;color:#aeb4c2;border:1px solid rgba(255,255,255,.18);margin-left:6px}
-#pinIn{font:inherit;font-size:24px;letter-spacing:.4em;text-align:center;width:100%;min-height:54px;border:1px solid var(--line);border-radius:10px;background:#fdfcfa;margin-bottom:4px}#pinIn:focus{outline:2px solid var(--gold)}.pinerr{color:#b3261e!important;min-height:20px;margin:6px 0 10px!important;font-size:14px!important}.dlgb h3{font-family:"Noto Serif JP",serif;color:var(--navy);margin:0 0 6px;font-size:20px}
+#pinIn{font:inherit;font-size:24px;letter-spacing:.4em;text-align:center;width:100%;min-height:54px;border:1px solid var(--line);border-radius:10px;background:#fdfcfa;margin-bottom:4px}#pinIn:focus{outline:2px solid var(--gold)}.pinhelp{font-size:12px!important;color:var(--mute)!important;margin:-4px 0 12px!important}#pinMaster{margin-right:auto;font-size:13px;padding:0 12px}
+.pinerr{color:#b3261e!important;min-height:20px;margin:6px 0 10px!important;font-size:14px!important}.dlgb h3{font-family:"Noto Serif JP",serif;color:var(--navy);margin:0 0 6px;font-size:20px}
 .dlg{position:fixed;inset:0;background:rgba(30,30,40,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}.dlgb{background:#fff;border-radius:14px;padding:22px 24px;max-width:420px;width:100%}.dlgb p{margin:0 0 18px;font-size:16px}.dlgb .r{display:flex;gap:10px;justify-content:flex-end}
 @media print{
   @page{size:A4 landscape;margin:0}
@@ -313,7 +314,7 @@ table.play td.hl{color:var(--fuji);font-weight:600}
   </nav>
 </header>
 <div class="toast" id="toast" role="status"></div>
-<div class="dlg" id="pinDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pinT"><div class="dlgb"><h3 id="pinT">スタッフ専用</h3><p id="pinM">暗証番号を入力してください。</p><input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="暗証番号"><p class="pinerr" id="pinErr"></p><div class="r"><button class="btn ghost" id="pinCancel">キャンセル</button><button class="btn pri" id="pinOk">OK</button></div></div></div>
+<div class="dlg" id="pinDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pinT"><div class="dlgb"><h3 id="pinT">スタッフ専用</h3><p id="pinM">暗証番号を入力してください。</p><input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="暗証番号"><p class="pinerr" id="pinErr"></p><p class="pinhelp" id="pinHelp">スタッフ用の暗証番号、またはマスター暗証番号で開けます。</p><div class="r"><button class="btn ghost" id="pinMaster" hidden>マスター暗証番号で開く</button><button class="btn ghost" id="pinCancel">キャンセル</button><button class="btn pri" id="pinOk">OK</button></div></div></div>
 
 <main>
 <section class="view on" id="v-survey" aria-labelledby="sv-t">
@@ -359,7 +360,7 @@ table.play td.hl{color:var(--fuji);font-weight:600}
     <div class="ptw"><table class="pt" id="priceT"></table></div>
   </div>
   <div class="card"><h2>写真</h2><p class="note">写真を登録すると、提案書のイメージ画像が会館の写真に置き換わります。写真はこの端末（このブラウザ）の中に保存されます。未登録のところは、回答に合わせた色のイメージ画が入ります。</p><div class="setg" id="slots"></div></div>
-  <div class="card"><h2>スタッフ用の暗証番号</h2><p class="note">「設定」と「履歴」は、暗証番号を入れたスタッフだけが開けます。アンケート画面に戻るとき、「ロック」を押したとき、10分間操作がないときに自動でロックされます。</p><button class="btn ghost" id="pinChange">暗証番号を変更する</button></div>
+  <div class="card"><h2>スタッフ用の暗証番号</h2><p class="note">「設定」と「履歴」は、暗証番号を入れたスタッフだけが開けます。アンケート画面に戻るとき、「ロック」を押したとき、10分間操作がないときに自動でロックされます。<br>スタッフ用の暗証番号を忘れたときは、マスター暗証番号で開いて、ここから新しい番号に変更してください。</p><button class="btn ghost" id="pinChange">暗証番号を変更する</button></div>
   <div class="card"><h2>データ</h2><div class="inrow"><button class="btn ghost" id="exportB">設定と履歴を書き出す</button><label class="btn ghost" style="display:inline-flex;align-items:center">読み込む<input type="file" id="importF" accept="application/json" hidden></label></div></div>
 </section>
 </main>
@@ -732,6 +733,7 @@ $("#exportB").onclick=()=>{const d={set:SET,hist:ls.get("fpm_hist",[])};saveFile
 $("#importF").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.set){const ph=SET.pinHash;SET=Object.assign({},DEF,d.set);if(!SET.pinHash)SET.pinHash=ph;SET.price=Object.assign({},DEF.price,d.set.price||{});saveSet()}if(Array.isArray(d.hist))ls.set("fpm_hist",d.hist);renderSettings();toast("読み込みました")}catch(x){toast("このファイルは読み込めませんでした")}};
 
 /* ================= 画面切替 ================= */
+const MASTER_HASH="5e074887cf418984f2b6debd54e08ccfa310ed0899c8c620e25c28a03a8f07d2"; // マスター暗証番号（忘れたとき用）のハッシュ
 let STAFF=false,pinMode="",pinFirst="",pinNext="settings",idleT=null;
 const hashPin=async p=>{try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fpm-staff:"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=5381;for(const c of "fpm-staff:"+p)h=((h<<5)+h+c.charCodeAt(0))|0;return "s"+h}};
 function staffUI(){$$(".tab.stf").forEach(t=>t.hidden=!STAFF);$("#staffBtn").hidden=STAFF;$("#lockBtn").hidden=!STAFF}
@@ -740,12 +742,14 @@ function bumpIdle(){if(!STAFF)return;clearTimeout(idleT);idleT=setTimeout(()=>{l
 document.addEventListener("pointerdown",bumpIdle);document.addEventListener("keydown",bumpIdle);
 function pinShow(mode){pinMode=mode;$("#pinErr").textContent="";$("#pinIn").value="";
   $("#pinM").textContent=mode==="enter"?"暗証番号を入力してください。":mode==="new1"?"スタッフ用の暗証番号（4〜8桁の数字）を決めてください。":"確認のため、もう一度入力してください。";
-  $("#pinT").textContent=mode==="enter"?"スタッフ専用":"暗証番号の設定";$("#pinDlg").hidden=false;setTimeout(()=>$("#pinIn").focus(),50)}
+  $("#pinT").textContent=mode==="enter"?"スタッフ専用":"暗証番号の設定";$("#pinHelp").hidden=mode!=="enter";$("#pinMaster").hidden=!(mode==="new1"&&!SET.pinHash);$("#pinDlg").hidden=false;setTimeout(()=>$("#pinIn").focus(),50)}
 function pinClose(){$("#pinDlg").hidden=true;$("#pinIn").value=""}
 function staffOpen(next){pinNext=next||"settings";pinShow(SET.pinHash?"enter":"new1")}
+$("#pinMaster").onclick=()=>pinShow("enter");
 async function pinSubmit(){const v=$("#pinIn").value.trim();
-  if(pinMode==="enter"){if(await hashPin(v)===SET.pinHash){pinClose();STAFF=true;staffUI();bumpIdle();showView(pinNext)}else{$("#pinErr").textContent="暗証番号が違います";$("#pinIn").value=""}return}
+  if(pinMode==="enter"){const h=await hashPin(v);if(h===SET.pinHash||h===MASTER_HASH){pinClose();STAFF=true;staffUI();bumpIdle();showView(pinNext);if(h===MASTER_HASH&&h!==SET.pinHash)toast("マスター暗証番号で開きました。スタッフ用の暗証番号は「設定」で変更できます",4500)}else{$("#pinErr").textContent="暗証番号が違います";$("#pinIn").value=""}return}
   if(!/^\d{4,8}$/.test(v)){$("#pinErr").textContent="4〜8桁の数字で入力してください";return}
+  if(await hashPin(v)===MASTER_HASH){$("#pinErr").textContent="マスター暗証番号と同じ番号は使えません";$("#pinIn").value="";return}
   if(pinMode==="new1"){pinFirst=v;pinShow("new2");return}
   if(v!==pinFirst){$("#pinErr").textContent="1回目と違います。最初からやり直してください";pinFirst="";setTimeout(()=>pinShow("new1"),900);return}
   SET.pinHash=await hashPin(v);saveSet();pinClose();STAFF=true;staffUI();bumpIdle();toast("暗証番号を設定しました");showView(pinNext)}
