@@ -34,6 +34,17 @@ button{font:inherit;cursor:pointer}
 .btn:disabled{opacity:.45}
 h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:var(--navy);margin:4px 0 6px;letter-spacing:.06em;line-height:1.3}
 .sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.tab[hidden]{display:none}
+.sbtn{font-size:13px;color:#aeb4c2;border:1px solid rgba(255,255,255,.18);margin-left:6px}
+.dlg{position:fixed;inset:0;background:rgba(20,26,40,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+.dlg[hidden]{display:none}
+.dlgb{background:#fff;border-radius:16px;padding:24px;width:min(360px,100%);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlgb h3{font-family:"Noto Serif JP",serif;color:var(--navy);margin:0 0 6px;font-size:20px}
+.dlgb p{margin:0 0 12px;color:var(--mute);font-size:14px}
+#pinIn{font:inherit;font-size:24px;letter-spacing:.4em;text-align:center;width:100%;min-height:54px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+#pinIn:focus{outline:2px solid var(--gold)}
+.pinerr{color:#b3261e!important;min-height:20px;margin:8px 0 4px!important}
+.dlga{display:flex;gap:10px;justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:10px;font-size:15px;z-index:50;display:none;max-width:90vw}
 @media(max-width:700px){.brand small{display:none}.tab{padding:8px 9px;font-size:14px}}
 </style>
@@ -42,11 +53,14 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
   <nav class="tabs" aria-label="画面">
     <button class="tab" data-v="survey" aria-current="page">アンケート</button>
     <button class="tab" data-v="proposal">提案書</button>
-    <button class="tab" data-v="history">履歴</button>
-    <button class="tab" data-v="settings">設定</button>
+    <button class="tab stf" data-v="history" hidden>履歴</button>
+    <button class="tab stf" data-v="settings" hidden>設定</button>
+    <button class="tab sbtn" id="staffBtn">スタッフ</button>
+    <button class="tab sbtn" id="lockBtn" hidden>ロック</button>
   </nav>
 </header>
 <div class="toast" id="toast" role="status"></div>
+<div class="dlg" id="pinDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pinT"><div class="dlgb"><h3 id="pinT">スタッフ専用</h3><p id="pinM">暗証番号を入力してください。</p><input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="暗証番号"><p class="pinerr" id="pinErr"></p><div class="dlga"><button class="btn ghost" id="pinCancel">キャンセル</button><button class="btn pri" id="pinOk">OK</button></div></div></div>
 
 <style>
 .steps{display:flex;gap:8px;margin:0 0 18px}
@@ -167,6 +181,10 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
       <label class="fld w1">ご祝儀想定（1名・円）<input id="sGift" inputmode="numeric"></label>
     </div>
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="saveSet">保存する</button><span class="note" id="setNote"></span></div>
+  </div>
+  <div class="card"><h2>スタッフ用の暗証番号</h2>
+    <p class="note">「設定」と「履歴」は、暗証番号を入れたスタッフだけが開けます。アンケート画面に戻ると自動でロックされます。</p>
+    <button class="btn ghost" id="pinChange">暗証番号を変更する</button>
   </div>
   <div class="card"><h2>担当プランナー</h2>
     <p class="note">10名まで登録できます。接客のときに、アンケート画面または提案書画面の「担当プランナー」で選ぶと、提案書の表紙・ごあいさつ・お問い合わせ欄に名前が入ります。</p>
@@ -774,7 +792,7 @@ function plRefresh(){plOpts("#plSel",ANS.planner||"");plOpts("#plSel2",CUR?(CUR.
 function fillSet(){$("#plList").innerHTML=Array.from({length:10},(_,i)=>`<label class="fld">プランナー${i+1}<input value="${esc((SET.planners||[])[i]||"")}" autocomplete="off" placeholder="氏名"></label>`).join("");plRefresh();$("#sName").value=SET.name;$("#sAddr").value=SET.addr;$("#sTel").value=SET.tel||"";$("#sGift").value=SET.giftPer;$("#brandName").textContent=SET.name}
 $("#savePl").onclick=()=>{$("#saveSet").click();$("#plNote").textContent="保存しました"};
 $("#saveSet").onclick=async()=>{
-  SET={planners:[...document.querySelectorAll("#plList input")].map(i=>i.value.trim()).slice(0,10),name:$("#sName").value.trim()||"式場名",addr:$("#sAddr").value.trim(),tel:$("#sTel").value.trim(),giftPer:+String($("#sGift").value).replace(/\D/g,"")||30000};
+  SET={pinHash:SET.pinHash,planners:[...document.querySelectorAll("#plList input")].map(i=>i.value.trim()).slice(0,10),name:$("#sName").value.trim()||"式場名",addr:$("#sAddr").value.trim(),tel:$("#sTel").value.trim(),giftPer:+String($("#sGift").value).replace(/\D/g,"")||30000};
   fillSet(); const db=await use("db");
   ls.set("wpm_set",SET);$("#setNote").textContent="この端末に保存しました"
   if(CUR){regen();showProposal()}
@@ -810,8 +828,34 @@ $("#slots").addEventListener("change",async e=>{
 $("#slots").addEventListener("click",async e=>{const b=e.target.closest("button[data-s]");if(!b)return;const l=PHOTOS[b.dataset.s];l.splice(+b.dataset.i,1);await savePhotos();renderSlots();if(CUR)showProposal()});
 
 /* ================= 画面切替・起動 ================= */
-function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.v===v?"page":"false"));$("#snav").hidden=v!=="survey";if(v==="history")loadHist();if(v==="proposal")requestAnimationFrame(fit);scrollTo(0,0)}
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>go(t.dataset.v));
+let STAFF=false,pinMode="",pinFirst="",pinNext="settings",idleT=null;
+const hashPin=async p=>{try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("wpm-staff:"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=5381;for(const c of "wpm-staff:"+p)h=((h<<5)+h+c.charCodeAt(0))|0;return "s"+h}};
+function staffUI(){document.querySelectorAll(".tab.stf").forEach(t=>t.hidden=!STAFF);$("#staffBtn").hidden=STAFF;$("#lockBtn").hidden=!STAFF}
+function lockStaff(){STAFF=false;staffUI();clearTimeout(idleT)}
+function bumpIdle(){if(!STAFF)return;clearTimeout(idleT);idleT=setTimeout(()=>{lockStaff();if(document.querySelector("#v-settings.on,#v-history.on"))go("survey");toast("しばらく操作がなかったため、ロックしました")},10*60*1000)}
+document.addEventListener("pointerdown",bumpIdle);document.addEventListener("keydown",bumpIdle);
+function pinShow(mode){pinMode=mode;$("#pinErr").textContent="";$("#pinIn").value="";
+  $("#pinM").textContent=mode==="enter"?"暗証番号を入力してください。":mode==="new1"?"スタッフ用の暗証番号（4〜8桁の数字）を決めてください。":"確認のため、もう一度入力してください。";
+  $("#pinT").textContent=mode==="enter"?"スタッフ専用":"暗証番号の設定";$("#pinDlg").hidden=false;setTimeout(()=>$("#pinIn").focus(),50)}
+function pinClose(){$("#pinDlg").hidden=true;$("#pinIn").value=""}
+async function persistSet(){ls.set("wpm_set",SET);const db=await use("db");try{if(db)await db.doc("settings/venue").set(SET)}catch(e){}}
+function staffOpen(next){pinNext=next||"settings";pinShow(SET.pinHash?"enter":"new1")}
+async function pinSubmit(){const v=$("#pinIn").value.trim();
+  if(pinMode==="enter"){if(await hashPin(v)===SET.pinHash){pinClose();STAFF=true;staffUI();bumpIdle();go(pinNext)}else{$("#pinErr").textContent="暗証番号が違います";$("#pinIn").value=""}return}
+  if(!/^\d{4,8}$/.test(v)){$("#pinErr").textContent="4〜8桁の数字で入力してください";return}
+  if(pinMode==="new1"){pinFirst=v;pinShow("new2");return}
+  if(v!==pinFirst){$("#pinErr").textContent="1回目と違います。最初からやり直してください";pinFirst="";setTimeout(()=>pinShow("new1"),900);return}
+  SET.pinHash=await hashPin(v);await persistSet();pinClose();STAFF=true;staffUI();bumpIdle();toast("暗証番号を設定しました");go(pinNext)}
+$("#pinOk").onclick=pinSubmit;$("#pinIn").addEventListener("keydown",e=>{if(e.key==="Enter")pinSubmit()});
+$("#pinCancel").onclick=pinClose;
+$("#staffBtn").onclick=()=>staffOpen("settings");
+$("#lockBtn").onclick=()=>{lockStaff();if(document.querySelector("#v-settings.on,#v-history.on"))go("survey");toast("ロックしました")};
+$("#pinChange").onclick=()=>{if(STAFF){pinNext="settings";pinShow("new1")}};
+function go(v){
+  if((v==="settings"||v==="history")&&!STAFF){staffOpen(v);return}
+  if(v==="survey"&&STAFF) lockStaff();
+  document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.v===v?"page":"false"));$("#snav").hidden=v!=="survey";if(v==="history")loadHist();if(v==="proposal")requestAnimationFrame(fit);scrollTo(0,0)}
+document.querySelectorAll(".tab[data-v]").forEach(t=>t.onclick=()=>go(t.dataset.v));
 SET=Object.assign(SET,ls.get("wpm_set",{}));{const x=ls.get("wpm_pr",null);if(x){PRICES=x.prices||{};OPTS=x.opts||{}}}
 fillSet();renderPr();renderQs();renderSlots();
 (async()=>{
