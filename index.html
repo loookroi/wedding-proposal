@@ -265,6 +265,19 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
 .pA{--navy:#33503f;--gold:#9a8350;--gold2:#d8cfa6;--accent:#7a5a30;--paper:#f8f7f1;--tint:#e6ebdd;--tint2:#f0f3e8}
 .pB{--navy:#1f2a44;--gold:#a8894f;--gold2:#d9c7a0;--accent:#8a5a3c;--paper:#fbf8f2;--tint:#efe8da;--tint2:#f7f0e1}
 .pC{--navy:#5b1f30;--gold:#b08d4e;--gold2:#e6cfa0;--accent:#8a3b3b;--paper:#fcf7f4;--tint:#f1e4df;--tint2:#f8eeea}
+
+.og{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+.oc{background:#fff;border:.5pt solid var(--line,#e0d5bd);display:flex;flex-direction:column}
+.oc .ph{height:25mm}
+.oc .ob{padding:2.6mm 3.5mm 3mm;flex:1;display:flex;flex-direction:column}
+.oa{background:var(--tint);padding:1.6mm 2.5mm;font-size:7.8pt;line-height:1.5;color:#444}
+.oa b{display:block;font-size:6.8pt;letter-spacing:.15em;color:var(--gold);font-weight:400}
+.ow{text-align:center;color:var(--gold);font-size:9pt;line-height:1;margin:1.4mm 0}
+.oi{font-size:10.5pt;font-weight:700;color:var(--navy);line-height:1.4}
+.od{font-size:8pt;line-height:1.65;color:#555;margin:1mm 0 0}
+.olead{display:flex;align-items:baseline;gap:5mm;margin:-1mm 0 4mm}
+.olead .tm{font-size:13pt;font-weight:700;color:var(--navy);letter-spacing:.06em;white-space:nowrap}
+.olead p{font-size:9pt;line-height:1.8;color:#444;margin:0}
 </style>
 <div id="render" aria-hidden="true"></div>
 
@@ -527,13 +540,14 @@ function pages(S,pi){
   const AR=[["お名前",`${nm1} 様（${esc(a.gAge||"−")}歳）・${nm2} 様（${esc(a.bAge||"−")}歳）`],["ご希望時期",`${esc(a.when||"−")}${a.season&&a.season!=="未定"?"（"+esc(a.season)+"）":""}`],["ゲスト人数",`約${S.G}名${S.far?`（遠方ゲスト 約${S.far}名）`:""}`],["ご予算",esc(a.budget||"−")],["挙式スタイル",esc(a.style||"−")],["理想の雰囲気",esc((a.mood||[]).join("／")||"−")],["テーマカラー",esc(a.color||"おまかせ")],["大切にしたいこと",S.prio.map((x,i)=>"①②③"[i]+esc(x)).join("　")||"−"],["出会い・趣味",esc([a.meetTx||a.meet,a.hobbyTx||(a.hobby||[]).join("・")].filter(Boolean).join("／")||"−")],["マッピング",esc(a.map||"−")],["気がかり",esc((a.worry||[]).join("、")||"特になし")]];
   const why=[`大切にしたい「${S.prio[0]||"おもてなし"}」はしっかり押さえつつ、会場がもともと持つ美しさを主役にして、ご予算の${P.pct}％に収めたプランです。`,`${S.prio.length?`「${S.prio.join("」「")}」`:"大切なこと"}にワンランク上を。テーマ「${S.th.w}」を会場・招待状・ケーキ・マッピングまで一貫させ、ゲストに「ふたりらしい」と感じてもらえるプランです。`,`一生に一度の日だからこそ、すべてに妥協しないプラン。料理・装花・衣裳を最上級にし、マッピング${P.maps.length}種で入場からお開きまでを一本の物語として演出します。`][pi];
   pg(`<div class="page pad">${run}<div class="en">Your Answers</div><h2>おふたりのご回答と、このプランを選んだ理由</h2><div class="c2"><div><table class="ans">${AR.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table></div><div><div class="dg"><div class="k">おふたりのウエディングタイプ</div><div class="t">${S.typeName}</div><ul>${S.prio.map(x=>`<li>「${esc(x)}」を大切に</li>`).join("")}<li>雰囲気は「${esc(S.mood)}」</li><li>テーマは「${esc(S.th.w)}」</li></ul></div><div class="why"><b>PLAN ${P.key} を選んだ理由</b>${pi===S.rec?"（いちばんのおすすめ）":""}<br>${esc(why)}</div></div></div>${ft("{N}")}</div>`);
+  pg(`<div class="page pad">${run}<div class="en">Only for You</div><h2>おふたりだけのオリジナルウエディング</h2><div class="olead"><div class="tm">テーマ「${esc(S.th.w)}」</div><p>アンケートのご回答から、おふたりらしさを結婚式のかたちにしました。${esc(S.mood.split("・")[0])}な会場で、ふたりらしい一日を。</p></div><div class="og">${origIdeas(S).map((o,j)=>`<div class="oc">${ph(o.img,o.i||j)}<div class="ob"><div class="oa"><b>ご回答｜${o.q}</b>${esc(o.a)}</div><div class="ow">▼</div><div class="oi">${esc(o.t)}</div><p class="od">${esc(o.d)}</p></div></div>`).join("")}</div>${ft("{N}")}</div>`);
   const cq=[MOODQ[S.mood]||MOODQ["クラシック・格調高く"],`ふたりの${S.th.w}は、ここから続いていく。`,"一生に一度の、ロイヤルな一日を。"][pi];
   const lead=["会場の美しさを主役に、費用を賢くおさえたプラン。",`おふたりの「${S.th.w}」をテーマに、出会いから今日までを映像と光で物語るプラン。`,"料理・装花・演出のすべてを最上級に。ゲストの記憶に残る、特別な一日のためのプラン。"][pi];
   const kws=[S.mood.split("・")[0],S.th.w,...S.prio.map(x=>x.replace("・","")),pi===2?"最上級":pi===1?"ストーリー":"上品"];
   pg(`<div class="page"><div class="split rev">${ph("hall",pi,"big")}<div class="side"><div class="en">Concept</div><h2>プランのコンセプト</h2><div class="bigq">${esc(cq)}</div><p class="lead">${esc(lead)}</p><div class="en" style="margin-top:6mm">Theme Color</div><div class="sws">${S.pal.map(c=>`<div class="sw"><i style="background:${c[0]}"></i><span>${c[1]}</span></div>`).join("")}</div><div class="en">Keyword</div><div class="kw">${kws.map(k=>`<span>${esc(k)}</span>`).join("")}</div></div></div>${ft("{N}",1)}</div>`);
   pg(`<div class="page pad">${run}<div class="en">Overview</div><h2>PLAN ${P.key} の全体像</h2><div class="ovg">${CATS.map(c=>{const v=cp(c[0],pi);const first=c[0]===4?`コース ${yen(P.foodU)}円`:esc(P.items[c[0]][0][0]);return `<div class="ov">${ph(c[3],pi)}<div class="t"><b>${c[1]}</b>${first}<br><em>${v?yen(v)+"円":"含まれます"}</em></div></div>`}).join("")}</div><div class="tbar"><div><div class="l">お見積り総額（税込・ゲスト${S.G}名）</div><div class="v">${yen(P.total)}<small>円</small></div></div><div class="s">ご祝儀想定 ${yen(P.gift)}円 を差し引いた<br>おふたりのご負担目安　<b>${yen(P.self)}円</b></div></div>${ft("{N}")}</div>`);
-  const mstart=7+12, nmap=P.maps.length;
-  pg(`<div class="page pad">${run}<div class="en">Contents</div><h2>結婚式のすべてを、この一冊に</h2><div class="idxs">${CATS.map((c,i)=>`<div class="ix">${ph(c[3],1)}<div class="t"><b>${String(c[0]).padStart(2,"0")}</b>${c[1]}<span>P.${7+i}</span></div></div>`).join("")}<div class="ix">${ph("mapping",0)}<div class="t"><b>13</b>マッピング<span>P.${mstart}</span></div></div><div class="ix">${ph("hall",2)}<div class="t"><b>14</b>当日の流れ<span>P.${mstart+1+nmap}</span></div></div><div class="ix">${ph("paper",0)}<div class="t"><b>15</b>お見積り<span>P.${mstart+2+nmap}</span></div></div></div>${ft("{N}")}</div>`);
+  const mstart=8+12, nmap=P.maps.length;
+  pg(`<div class="page pad">${run}<div class="en">Contents</div><h2>結婚式のすべてを、この一冊に</h2><div class="idxs">${CATS.map((c,i)=>`<div class="ix">${ph(c[3],1)}<div class="t"><b>${String(c[0]).padStart(2,"0")}</b>${c[1]}<span>P.${8+i}</span></div></div>`).join("")}<div class="ix">${ph("mapping",0)}<div class="t"><b>13</b>マッピング<span>P.${mstart}</span></div></div><div class="ix">${ph("hall",2)}<div class="t"><b>14</b>当日の流れ<span>P.${mstart+1+nmap}</span></div></div><div class="ix">${ph("paper",0)}<div class="t"><b>15</b>お見積り<span>P.${mstart+2+nmap}</span></div></div></div>${ft("{N}")}</div>`);
   const intro={1:"ご家族・ゲストに見守られながら、誓いのセレモニーを。",2:"披露宴会場は1日貸切。テーマカラーとテーブルコーディネートで、おふたりらしい空間に仕上げます。",3:"季節の花でつくる会場装花とブーケ。テーマカラーに合わせてご提案します。",4:`シェフ特製のフレンチを、お箸でも召し上がれるスタイルで。${(a.food||[]).includes("アレルギー対応")?"アレルギーのあるゲストには個別メニューをご用意します。":""}${(a.food||[]).includes("年配ゲストへの配慮")?"ご年配のゲストには食べやすい調理もご相談いただけます。":""}${(a.food||[]).includes("地元食材")?"地元の食材を使ったメニューもご相談ください。":""}`,5:"乾杯からお開きまで、フリードリンクでゲストをおもてなし。",6:"ケーキ入刀とファーストバイトは、披露宴いちばんのシャッターチャンス。",7:"提携ドレスショップから、花嫁の憧れを叶える一着を。新郎様の衣裳も合わせてコーディネートします。",8:"ドレスと会場の雰囲気に合わせて、専属スタイリストが仕上げます。",9:"一日の表情を、プロのカメラマンとビデオグラファーが残します。",10:"ゲストの顔ぶれに合わせて、持ち帰りやすく喜ばれるギフトを。",11:"招待状から席札まで、テーマに合わせてデザインを統一します。",12:S.far?`遠方からのゲストが約${S.far}名。移動と宿泊も安心していただけるようご案内します。`:"ゲストが迷わず、気持ちよくお越しいただけるようご案内します。"};
   CATS.forEach((c,i)=>{
     const body=c[0]===4?`<ul class="menu">${P.menu.map(m=>`<li><em>${m[0]}</em>${m[1]}</li>`).join("")}</ul>`:`<ul class="its">${P.items[c[0]].map((t,j)=>`<li><i>${j+1}</i><div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div></li>`).join("")}</ul>`;
@@ -557,6 +571,21 @@ function pages(S,pi){
   pg(`<div class="page pad">${run}<div class="en">Next Step</div><h2>これからの流れ</h2><div class="nsteps">${NS.map((s,j)=>`<div class="ns">${ph(s[0],j+2)}<div class="t"><i>${s[1]}</i><h4>${s[2]}</h4><p>${s[3]}</p></div></div>`).join("")}</div><div class="ctc"><div class="t">ご不明な点は、担当プランナーまでお気軽にどうぞ。</div><div class="d">${esc(SET.name)}<br>${esc(SET.addr)}${SET.tel?"<br>TEL "+esc(SET.tel):""}</div></div>${ft("{N}")}</div>`);
   pg(`<div class="page back"><div class="v">WEDDING PLAN PROPOSAL</div><div class="rule"></div><div class="m">おふたりの物語の、<br>いちばん美しい一日を。</div><div class="rule"></div><div class="v">${esc(SET.name)}</div></div>`);
   return out.map(h=>h.replace('<div class="page',`<div class="page p${P.key}`));
+}
+
+function origIdeas(S){
+  const a=S.a,th=S.th,o=[];const hob=a.hobby||[];
+  if(hob.length||a.hobbyTx) o.push({img:"table",q:"お好きなこと",a:a.hobbyTx||hob.join("・"),t:`テーマ「${th.w}」の会場づくり`,d:th.wel+th.tbl});
+  if(a.meet||a.meetTx) o.push({img:"mapping",i:1,q:"おふたりの出会い",a:a.meetTx||a.meet,t:"出会いの物語をマッピングで",d:`プロフィールマッピングで、${a.meetTx||a.meet}での出会いから今日までを会場いっぱいに描きます。`});
+  if(a.memory) o.push({img:"drink",i:2,q:"思い出の場所・キーワード",a:a.memory,t:"思い出をオリジナルカクテルに",d:`「${a.memory}」をイメージしたカクテルを考案。乾杯から、ふたりの物語が始まります。`});
+  if(a.color&&a.color!=="おまかせ") o.push({img:"flower",q:"テーマカラー",a:a.color,t:"会場をテーマカラーで統一",d:`${S.pal.slice(0,3).map(x=>x[1]).join("×")}で、装花・テーブル・招待状まで揃えます。`});
+  if(hob.includes("ペット")) o.push({img:"cake",i:2,q:"好きなこと",a:"愛犬と過ごす時間",t:"愛犬も一緒に",d:"愛犬をかたどったケーキトッパーと、愛犬の写真で飾るウェルカムスペースを。"});
+  const PR1={"ゲストのおもてなし":["ゲスト一人ひとりへのおもてなし",`席札にひとことメッセージ。${S.far?`遠方ゲスト約${S.far}名には送迎を、`:""}引出物はゲストに合わせて選べるギフトで。`,"gift"],"お料理":["お料理でおもてなし","ワンランク上のコースに、ふたりの思い出のデザートプレートを添えて。","food"],"衣裳":["憧れのドレス姿を","お色直しで雰囲気を変え、テーマカラーのカラードレスで再入場。","dress"],"会場装花":["花に包まれる一日","テーマカラーの季節の花で、高砂からゲスト卓まで華やかに。","flower"],"演出・映像":["光と映像で感動を","オリジナルのプロジェクションマッピングで、入場からお開きまでを一本の物語に。","mapping"],"写真・記録":["一生残る記録を","プロのカメラマンが、ゲストの表情まで一日を丁寧に残します。","photo"],"費用をおさえる":["ポイントを絞った賢いプラン","大切な項目に予算を集中し、それ以外は会場の美しさを活かしてすっきりと。","hall"]};
+  if(S.prio[0]&&PR1[S.prio[0]]){const x=PR1[S.prio[0]];o.push({img:x[2],q:"いちばん大切にしたいこと",a:S.prio[0],t:x[0],d:x[1]})}
+  if((a.stage||[]).length) o.push({img:"garden",q:"取り入れたい演出",a:a.stage.join("・"),t:"ご希望の演出を当日の流れに",d:"選んでいただいた演出を、挙式から送賓までの流れの中に組み込みます。"});
+  const fill=[{img:"chapel",q:"挙式スタイル",a:a.style||"チャペル式",t:"誓いのセレモニー",d:"ステンドグラスの光の中で、ご家族・ゲストに見守られながら誓いを。"},{img:"hall",i:1,q:"理想の雰囲気",a:(a.mood||[]).join("・")||S.mood,t:"雰囲気に合わせた会場選び",d:"おふたりの理想の雰囲気に合う披露宴会場とコーディネートをご提案します。"},{img:"cover",i:1,q:"ゲスト人数",a:`約${S.G}名`,t:"ゲストとの距離が近い一日",d:"人数に合わせたテーブル配置で、ゲスト一人ひとりと過ごせる時間を。"}];
+  while(o.length<6) o.push(fill[o.length%3]);
+  return o.slice(0,6);
 }
 
 /* ================= 提案書ビュー ================= */
