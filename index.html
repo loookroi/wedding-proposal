@@ -168,6 +168,11 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
     <div class="inrow" id="opBody"></div>
     <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="savePr">料金を保存する</button><button class="btn ghost" id="resetPr">初期値に戻す</button><span class="note" id="prNote"></span></div>
   </div>
+  <div class="card"><h2>AI書き下ろし</h2>
+    <p class="note">中継サーバーのURLと合言葉を登録すると、提案書の画面に「AIで文章を書き下ろす」ボタンが出ます。設定はこの端末にだけ保存されます。</p>
+    <div class="inrow"><label class="fld wf">中継サーバーのURL<input id="aiUrl" inputmode="url" autocomplete="off" placeholder="https://〜.workers.dev"></label><label class="fld w1">合言葉<input id="aiPass" type="password" autocomplete="off"></label></div>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="aiSave">保存する</button><span class="note" id="aiNote"></span></div>
+  </div>
   <div class="card"><h2>写真</h2><p class="note" id="photoNote">各項目に1〜3枚登録できます。複数あると、ページごとに使い分けます。写真はこの端末（このブラウザ）の中に保存されます。</p><div class="setg" id="slots"></div></div>
 </section>
 
@@ -671,14 +676,22 @@ async function aiWrite(){
     const db=await use("db"); try{ if(db&&CUR.id) await db.doc("responses/"+CUR.id).update({ai:r}) }catch(e){}
   }catch(e){
     const c=e&&e.code;
-    $("#aiTxt").textContent=c==="cancelled"?"止めました。":c==="not_granted"||c==="sampling_disabled"?"AIの利用が許可されていません。":c==="rate_limited"?"混み合っています。少し時間をおいてお試しください。":c==="invalid_json"?"うまく書けませんでした。もう一度お試しください。":"書き下ろせませんでした。もう一度お試しください。";
+    $("#aiTxt").textContent=c==="cancelled"?"止めました。":c==="bad_pass"?"合言葉が違います。設定画面の「AI書き下ろし」を確認してください。":c==="no_config"?"設定画面で、中継サーバーのURLと合言葉を登録してください。":c==="not_granted"||c==="sampling_disabled"?"AIの利用が許可されていません。":c==="rate_limited"?"混み合っています。少し時間をおいてお試しください。":c==="invalid_json"?"うまく書けませんでした。もう一度お試しください。":"書き下ろせませんでした。もう一度お試しください。";
     if(c==="not_granted"||c==="sampling_disabled") $("#aiBar").hidden=true;
   }finally{$("#aiBtn").disabled=false;$("#aiStop").hidden=true}
 }
 $("#aiBtn").onclick=aiWrite;
 $("#aiStop").onclick=()=>aiCtl&&aiCtl.abort();
 $("#aiUndo").onclick=()=>{if(!CUR)return;CUR.ai=null;showProposal();aiState();$("#aiTxt").textContent="元の文章に戻しました。"};
-use("sample").then(f=>{SAMPLE_FN=f;if(f)$("#aiBar").hidden=false});
+const AICFG=()=>ls.get("wpm_ai",{url:"",pass:""});
+function parseJsonLoose(t){t=String(t||"").trim();try{return JSON.parse(t)}catch(e){}const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f){try{return JSON.parse(f[1])}catch(e){}}const i=t.search(/[\[{]/),j=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(i>=0&&j>i){try{return JSON.parse(t.slice(i,j+1))}catch(e){}}throw {code:"invalid_json"}}
+SAMPLE_FN={json:async(prompt,o={})=>{const c=AICFG();if(!c.url||!c.pass)throw {code:"no_config"};let r;
+  try{r=await fetch(c.url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({passcode:c.pass,prompt}),signal:o.signal})}catch(e){throw {code:e&&e.name==="AbortError"?"cancelled":"upstream_error"}}
+  if(r.status===401)throw {code:"bad_pass"};if(r.status===429)throw {code:"rate_limited"};if(!r.ok)throw {code:"upstream_error"};
+  const j=await r.json();return parseJsonLoose(j.text)}};
+function aiCfgUI(){const c=AICFG();$("#aiUrl").value=c.url||"";$("#aiPass").value=c.pass||"";$("#aiBar").hidden=!(c.url&&c.pass)}
+$("#aiSave").onclick=()=>{ls.set("wpm_ai",{url:$("#aiUrl").value.trim(),pass:$("#aiPass").value.trim()});aiCfgUI();$("#aiNote").textContent="この端末に保存しました"};
+aiCfgUI();
 
 /* ================= 提案書ビュー ================= */
 let CUR=null, curP=1;
