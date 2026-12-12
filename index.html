@@ -102,6 +102,7 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
 .sheet{width:100%;aspect-ratio:297/210;position:relative;overflow:hidden;box-shadow:0 4px 18px rgba(31,42,68,.13);background:var(--paper)}
 .sheet>.page{position:absolute;top:0;left:0;transform-origin:0 0}
 .empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:40px 24px;text-align:center;color:var(--mute)}
+#aiBtn,#aiUndo{display:none!important}
 .aibar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:6px}.aibar[hidden]{display:none}
 .aitxt{font-size:13px;color:var(--accent);margin-bottom:8px;max-width:420px;margin-left:auto}
 .aibadge{display:inline-block;background:var(--gold);color:#fff;font-size:12px;border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:middle}
@@ -169,7 +170,7 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
     <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="savePr">料金を保存する</button><button class="btn ghost" id="resetPr">初期値に戻す</button><span class="note" id="prNote"></span></div>
   </div>
   <div class="card"><h2>AI書き下ろし</h2>
-    <p class="note">中継サーバーのURLと合言葉を登録すると、提案書の画面に「AIで文章を書き下ろす」ボタンが出ます。設定はこの端末にだけ保存されます。</p>
+    <p class="note">中継サーバーのURLと合言葉を登録すると、提案書の画面に「AIで文章を書き下ろす」提案書を作るたびにAIが自動で文章を書き下ろします。設定はこの端末にだけ保存されます。</p>
     <div class="inrow"><label class="fld wf">中継サーバーのURL<input id="aiUrl" inputmode="url" autocomplete="off" placeholder="https://〜.workers.dev"></label><label class="fld w1">合言葉<input id="aiPass" type="password" autocomplete="off"></label></div>
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="aiSave">保存する</button><span class="note" id="aiNote"></span></div>
   </div>
@@ -627,7 +628,7 @@ function origIdeas(S){
 }
 
 function regen(){const ai=CUR&&CUR.ai,id=CUR&&CUR.id;CUR=gen(CUR.a);CUR.ai=ai;CUR.id=id}
-let SAMPLE_FN=null, aiCtl=null;
+let SAMPLE_FN=null, aiCtl=null; let AI_READY=()=>!!SAMPLE_FN;
 function aiPrompt(S){
   const a=S.a, slots=SLOTS.map(x=>x[0]+"（"+x[1]+"）").join("、");
   const plans=S.plans.map(P=>`PLAN ${P.key}「${P.name}」：${P.tag}、総額${yen(P.total)}円、マッピング${P.maps.join("・")||"なし"}`).join("\n");
@@ -666,19 +667,19 @@ window.aiState=aiState;function aiState(){
 async function aiWrite(){
   if(!SAMPLE_FN||!CUR) return;
   aiCtl=new AbortController();
-  $("#aiBtn").disabled=true;$("#aiStop").hidden=false;
+  $("#aiBtn").disabled=true;$("#aiStop").hidden=false;$("#savePdf").disabled=true;
   $("#aiTxt").textContent="AIがおふたりのための文章を書いています…（30秒〜1分ほど）";
   try{
     const r=await SAMPLE_FN.json(aiPrompt(CUR),{signal:aiCtl.signal,cache:false});
     if(!r||typeof r!=="object"||!r.theme) throw {code:"invalid_json"};
     CUR.ai=r; showProposal(); aiState();
-    $("#aiTxt").textContent="書き下ろしました。お渡しする前に、内容を必ず確認してください。";
+    $("#aiTxt").textContent="AIがおふたりのための文章を書き下ろしました。お渡しする前に、内容を必ず確認してください。";
     const db=await use("db"); try{ if(db&&CUR.id) await db.doc("responses/"+CUR.id).update({ai:r}) }catch(e){}
   }catch(e){
     const c=e&&e.code;
     $("#aiTxt").textContent=c==="cancelled"?"止めました。":c==="bad_pass"?"合言葉が違います。設定画面の「AI書き下ろし」を確認してください。":c==="no_config"?"設定画面で、中継サーバーのURLと合言葉を登録してください。":c==="not_granted"||c==="sampling_disabled"?"AIの利用が許可されていません。":c==="rate_limited"?"混み合っています。少し時間をおいてお試しください。":c==="invalid_json"?"うまく書けませんでした。もう一度お試しください。":"書き下ろせませんでした。もう一度お試しください。";
     if(c==="not_granted"||c==="sampling_disabled") $("#aiBar").hidden=true;
-  }finally{$("#aiBtn").disabled=false;$("#aiStop").hidden=true}
+  }finally{$("#aiBtn").disabled=false;$("#aiStop").hidden=true;$("#savePdf").disabled=false}
 }
 $("#aiBtn").onclick=aiWrite;
 $("#aiStop").onclick=()=>aiCtl&&aiCtl.abort();
@@ -691,6 +692,7 @@ SAMPLE_FN={json:async(prompt,o={})=>{const c=AICFG();if(!c.url||!c.pass)throw {c
   const j=await r.json();return parseJsonLoose(j.text)}};
 function aiCfgUI(){const c=AICFG();$("#aiUrl").value=c.url||"";$("#aiPass").value=c.pass||"";$("#aiBar").hidden=!(c.url&&c.pass)}
 $("#aiSave").onclick=()=>{ls.set("wpm_ai",{url:$("#aiUrl").value.trim(),pass:$("#aiPass").value.trim()});aiCfgUI();$("#aiNote").textContent="この端末に保存しました"};
+AI_READY=()=>{const c=AICFG();return !!(c.url&&c.pass)};
 aiCfgUI();
 
 /* ================= 提案書ビュー ================= */
@@ -709,7 +711,7 @@ $("#ptabs").addEventListener("click",e=>{const b=e.target.closest(".ptab");if(b)
 
 async function finish(){
   if(!ANS.budget){toast("Q5 ご予算を選んでください");step=0;renderQs();return}
-  CUR=gen(ANS); curP=CUR.rec; const rid=String(Date.now()); CUR.id=rid; go("proposal"); showProposal(); $("#aiTxt").textContent="";
+  CUR=gen(ANS); curP=CUR.rec; const rid=String(Date.now()); CUR.id=rid; go("proposal"); showProposal(); $("#aiTxt").textContent=""; if(AI_READY()) aiWrite();
   const rec={id:rid,at:new Date().toLocaleString("ja-JP"),ans:ANS};
   const db=await use("db");
   try{ if(db) await db.doc("responses/"+rec.id).set(rec); else {const h=ls.get("wpm_hist",[]);h.unshift(rec);ls.set("wpm_hist",h.slice(0,50))} }catch(e){}
@@ -749,7 +751,7 @@ async function loadHist(){
   try{ if(db){const s=await db.collection("responses").orderBy("id","desc").limit(60).get();list=s.docs.map(d=>d.data())} else list=ls.get("wpm_hist",[]) }catch(e){list=ls.get("wpm_hist",[])}
   if(!list.length){el.innerHTML='<div class="empty">まだ回答はありません。</div>';return}
   el.innerHTML=list.map((r,i)=>`<div class="hi"><div><b>${esc(r.ans.groom||"新郎")} 様・${esc(r.ans.bride||"新婦")} 様</b><br><span>${esc(r.at)}　ゲスト${esc(r.ans.guests)}名　${esc(r.ans.budget||"")}</span></div><button class="btn ghost" data-i="${i}">提案書を開く</button></div>`).join("");
-  el.onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;const it=list[+b.dataset.i];ANS=JSON.parse(JSON.stringify(it.ans));save();CUR=gen(ANS);CUR.id=it.id;CUR.ai=it.ai?JSON.parse(JSON.stringify(it.ai)):null;curP=CUR.rec;go("proposal");showProposal()};
+  el.onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;const it=list[+b.dataset.i];ANS=JSON.parse(JSON.stringify(it.ans));save();CUR=gen(ANS);CUR.id=it.id;CUR.ai=it.ai?JSON.parse(JSON.stringify(it.ai)):null;curP=CUR.rec;setTimeout(()=>{if(!CUR.ai&&AI_READY())aiWrite()},0);go("proposal");showProposal()};
 }
 
 /* ================= 設定 ================= */
