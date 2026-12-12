@@ -117,7 +117,7 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
 </style>
 <section class="view" id="v-proposal" aria-labelledby="pv-t">
   <div class="ptop"><div><div class="stepname">PROPOSAL</div><h1 class="vt" id="pv-t">おふたりへの3つのご提案</h1><p class="sub" id="pvSub" style="margin:0"></p><label class="plsel" style="margin-top:8px">担当プランナー<select id="plSel2"></select></label></div>
-    <div style="text-align:right"><div class="aibar" id="aiBar" hidden><button class="btn ghost" id="aiBtn">AIで文章を書き下ろす</button><button class="btn ghost" id="aiStop" hidden>止める</button><button class="link" id="aiUndo" hidden>元の文章に戻す</button></div><div id="aiTxt" class="aitxt"></div><button class="btn gold" id="savePdf">このプランをPDFにする</button><a class="btn pri" id="pdfLink" style="display:none;align-items:center;text-decoration:none;margin-left:8px">PDFを保存</a><div class="prog" id="prog"><i></i></div><div id="progTxt" style="font-size:13px;color:var(--mute)"></div></div></div>
+    <div style="text-align:right"><div class="aibar" id="aiBar" hidden><button class="btn ghost" id="aiBtn">AIで文章を書き下ろす</button><button class="link" id="aiUndo" hidden>元の文章に戻す</button></div><div id="aiTxt" class="aitxt"></div><button class="btn gold" id="savePdf">このプランをPDFにする</button><a class="btn pri" id="pdfLink" style="display:none;align-items:center;text-decoration:none;margin-left:8px">PDFを保存</a><div class="prog" id="prog"><i></i></div><div id="progTxt" style="font-size:13px;color:var(--mute)"></div></div></div>
   <div class="ptabs" id="ptabs"></div>
   <div class="sheets" id="sheets"><div class="empty">アンケートに回答すると、ここに提案書が表示されます。</div></div>
 </section>
@@ -681,7 +681,7 @@ window.aiState=aiState;function aiState(){
 async function aiWrite(){
   if(!SAMPLE_FN||!CUR) return;
   aiCtl=new AbortController();
-  $("#aiBtn").disabled=true;$("#aiStop").hidden=false;$("#savePdf").disabled=true;
+  $("#aiBtn").disabled=true;$("#savePdf").disabled=true;
   $("#aiTxt").textContent="AIがおふたりのための文章を書いています…（30秒〜1分ほど）";
   try{
     const r=await SAMPLE_FN.json(aiPrompt(CUR),{signal:aiCtl.signal,cache:false});
@@ -693,10 +693,9 @@ async function aiWrite(){
     const c=e&&e.code;
     $("#aiTxt").textContent=c==="cancelled"?"止めました。":c==="bad_pass"?"合言葉が違います。設定画面の「AI書き下ろし」を確認してください。":c==="no_config"?"設定画面で、中継サーバーのURLと合言葉を登録してください。":c==="not_granted"||c==="sampling_disabled"?"AIの利用が許可されていません。":c==="rate_limited"?"混み合っています。少し時間をおいてお試しください。":c==="invalid_json"?"うまく書けませんでした。もう一度お試しください。":"書き下ろせませんでした。もう一度お試しください。";
     if(c==="not_granted"||c==="sampling_disabled") $("#aiBar").hidden=true;
-  }finally{$("#aiBtn").disabled=false;$("#aiStop").hidden=true;$("#savePdf").disabled=false}
+  }finally{$("#aiBtn").disabled=false;$("#savePdf").disabled=false}
 }
 $("#aiBtn").onclick=aiWrite;
-$("#aiStop").onclick=()=>aiCtl&&aiCtl.abort();
 $("#aiUndo").onclick=()=>{if(!CUR)return;CUR.ai=null;showProposal();aiState();$("#aiTxt").textContent="元の文章に戻しました。"};
 const AICFG=()=>ls.get("wpm_ai",{url:"",pass:""});
 function parseJsonLoose(t){t=String(t||"").trim();try{return JSON.parse(t)}catch(e){}const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f){try{return JSON.parse(f[1])}catch(e){}}const i=t.search(/[\[{]/),j=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(i>=0&&j>i){try{return JSON.parse(t.slice(i,j+1))}catch(e){}}throw {code:"invalid_json"}}
