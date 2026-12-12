@@ -134,6 +134,15 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
 .card h2{font-family:"Noto Serif JP",serif;color:var(--navy);font-size:19px;margin:0 0 10px}
 .note{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.prt{width:100%;border-collapse:collapse;font-size:14px;min-width:620px;margin-top:8px}
+.prt th,.prt td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left}
+.prt thead th{font-size:12px;color:var(--mute);font-weight:500}
+.prt tbody th{color:var(--navy);font-weight:500}.prt td.u{font-size:12px;color:var(--mute);white-space:nowrap}
+.prt input{font:inherit;font-size:16px;width:110px;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 8px;text-align:right;background:var(--paper)}
+.prt input:focus,#opBody input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.prh{font-family:"Noto Serif JP",serif;color:var(--navy);font-size:16px;margin:18px 0 8px}
+#opBody .fld input{width:150px;text-align:right}
 </style>
 <section class="view" id="v-settings" aria-labelledby="stv-t">
   <div class="stepname">SETTINGS</div><h1 class="vt" id="stv-t">式場の設定</h1>
@@ -143,10 +152,16 @@ h1.vt{font-family:"Noto Serif JP",serif;font-size:clamp(24px,3.2vw,34px);color:v
       <label class="fld wf">式場名<input id="sName" autocomplete="off"></label>
       <label class="fld wf">住所<input id="sAddr" autocomplete="off"></label>
       <label class="fld w1">電話番号<input id="sTel" inputmode="tel" autocomplete="off"></label>
-      <label class="fld w1">マッピング単価（税別・円）<input id="sMap" inputmode="numeric"></label>
       <label class="fld w1">ご祝儀想定（1名・円）<input id="sGift" inputmode="numeric"></label>
     </div>
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="saveSet">保存する</button><span class="note" id="setNote"></span></div>
+  </div>
+  <div class="card"><h2>料金設定</h2>
+    <p class="note">すべての項目に3パターンの金額を設定できます。パターン1＝スタンダード（主にPLAN A）、パターン2＝ワンランク上（主にPLAN B）、パターン3＝プレミアム（主にPLAN C）。カップルが「大切にしたいこと」に選んだ項目は、1つ上のパターンの金額で見積もります。マッピング・音響・介添えはPLAN A／B／Cの順です。</p>
+    <div class="scroll"><table class="prt"><thead><tr><th>項目</th><th>単位</th><th>パターン1</th><th>パターン2</th><th>パターン3</th></tr></thead><tbody id="prBody"></tbody></table></div>
+    <h3 class="prh">オプション・その他</h3>
+    <div class="inrow" id="opBody"></div>
+    <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="savePr">料金を保存する</button><button class="btn ghost" id="resetPr">初期値に戻す</button><span class="note" id="prNote"></span></div>
   </div>
   <div class="card"><h2>写真</h2><p class="note" id="photoNote">各項目に1〜3枚登録できます。複数あると、ページごとに使い分けます。写真はこの端末（このブラウザ）の中に保存されます。</p><div class="setg" id="slots"></div></div>
 </section>
@@ -261,7 +276,6 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const yen=n=>Math.round(n).toLocaleString("ja-JP");
 const toast=(m,ms=2600)=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",ms)};
 const use=n=>Promise.resolve(null);
-/* 写真は端末内（IndexedDB）に保存 */
 const idb={open(){return new Promise((ok,ng)=>{const r=indexedDB.open("wpm",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)})},
  async get(k){const d=await idb.open();return new Promise(ok=>{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(undefined)})},
  async set(k,v){const d=await idb.open();return new Promise((ok,ng)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=ok;t.onerror=()=>ng(t.error)})}};
@@ -270,6 +284,30 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 
 let SET={name:"ザ・ロイヤルクラシック福岡",addr:"福岡県福岡市東区千早4-23-27",tel:"092-672-1600",mapUnit:200000,giftPer:30000};
 let PHOTOS={}; // slot -> [{id,url}]
+const PRICE_DEF=[
+ ["ceremony","挙式料","円",[150000,150000,150000]],
+ ["ceremonyExtra","挙式演出（聖歌隊・生演奏ほか）","円",[0,30000,50000]],
+ ["venue","会場使用料（貸切）","円",[200000,200000,200000]],
+ ["coord","会場コーディネート","円（70名基準）",[0,40000,100000]],
+ ["flower","会場装花・ブーケ","円（70名基準）",[150000,160000,220000]],
+ ["food","お料理","円／1名",[13000,14000,15500]],
+ ["drink","お飲物","円／1名",[3500,3800,4000]],
+ ["cake","ウエディングケーキ","円（70名基準）",[70000,80000,100000]],
+ ["dress","衣裳（新郎新婦）","円",[300000,300000,380000]],
+ ["hair","ヘアメイク・着付け","円",[80000,90000,100000]],
+ ["photo","写真撮影","円",[120000,120000,150000]],
+ ["movie","映像制作","円",[0,40000,80000]],
+ ["gift","引出物・引菓子","円／1名",[5000,5000,5500]],
+ ["paper","招待状・席次表・席札","円／1名",[700,800,900]],
+ ["shuttle","送迎・ゲスト対応","円",[0,30000,50000]],
+ ["mapping","プロジェクションマッピング","円／1種",[200000,200000,200000]],
+ ["sound","音響・照明","円",[50000,50000,50000]],
+ ["attend","介添え","円",[20000,20000,20000]],
+];
+const OPT_DEF=[["flowershower","フラワーシャワー",20000],["balloon","バルーンリリース",50000],["live","生演奏の追加",40000],["preshoot","前撮り",80000],["endroll","エンドロール撮って出し",60000],["dress2","カラードレス追加（お色直し2回以上）",100000],["wasou","和装（色打掛）での前撮り",120000],["dressOnly","ドレスのみの場合の差し引き",60000],["svcRate","サービス料率（％）",10]];
+let PRICES={},OPTS={};
+const PR=k=>(PRICES[k]||PRICE_DEF.find(r=>r[0]===k)[3]);
+const OP=k=>(OPTS[k]!=null?OPTS[k]:OPT_DEF.find(r=>r[0]===k)[2]);
 const SLOTS=[["cover","表紙・メイン","ふたりの後ろ姿、会場の象徴的なカット"],["chapel","チャペル","ステンドグラス・祭壇・バージンロード"],["garden","ガーデン","フラワーシャワー・屋外"],["hall","披露宴会場","会場全体・シャンデリア"],["table","テーブルコーデ","ゲストテーブル・高砂"],["flower","装花・ブーケ","ブーケ・装花"],["food","お料理","前菜・魚・肉・デザート"],["drink","お飲物","乾杯・カクテル"],["cake","ケーキ","ウエディングケーキ・入刀"],["dress","ドレス","ウエディング・カラードレス"],["tux","タキシード","新郎の衣裳"],["makeup","ヘアメイク","メイク・ヘア"],["photo","写真・映像","スナップ・前撮り"],["gift","引出物","引出物・引菓子"],["paper","ペーパー","招待状・席札"],["mapping","マッピング","投影の様子"]];
 
 /* ================= アンケート ================= */
@@ -367,7 +405,7 @@ function gen(a){
   if(hob.includes("ペット")&&hob.find(h=>THEMES[h])!=="ペット") th.top=th.top.replace("のケーキトッパー","と愛犬のケーキトッパー");
   const far=+a.far||0, mood=(a.mood||[])[0]||"クラシック・格調高く";
   const pal=PAL[a.color]||PAL[{"ナチュラル・ガーデン":"グリーン・ナチュラル","プリンセス・華やか":"ピンク・ローズ","モダン・スタイリッシュ":"ネイビー・ブルー"}[mood]||"ホワイト・アイボリー"];
-  const giftU={"〜4,000円":[3500,4000,4500],"6,000円〜":[6000,6500,7000]}[a.giftB]||[5000,5000,5500];
+  const gf={"〜4,000円":.8,"6,000円〜":1.25}[a.giftB]||1, giftU=PR("gift").map(v=>Math.round(v*gf/500)*500);
   const giftT=(a.giftT||[])[0]||"カタログギフト";
   const order=["オープニング","プロフィール","エンドスタート"], want={"入場":"オープニング","プロフィール紹介":"プロフィール","結び（お開き前）":"エンドスタート"};
   const pref=[...(a.scene||[]).map(s=>want[s]),...order].filter((v,i,s)=>v&&s.indexOf(v)===i);
@@ -387,27 +425,27 @@ function gen(a){
     const music=[["聖歌隊2名・オルガン生演奏","賛美歌と生演奏が、入場から誓いの瞬間までを厳かに包みます。"],["聖歌隊3名＋バイオリン生演奏","バイオリンの音色が加わり、入場シーンがより感動的に。"],["聖歌隊4名＋弦楽四重奏","弦楽四重奏の生演奏で、映画のワンシーンのような入場を。"]][L[1]];
     if(a.style==="人前式") music[0]=["ゲストが証人となる誓い",""+"結婚証明書にゲスト代表がサインする、あたたかなセレモニー。"];
     if(a.style==="神前式") music[0]=["雅楽の生演奏","笙や篳篥の音色が響く、厳かな神前式。会場はプランナーにご相談ください。"];
-    let ext=[0,30000,50000][L[1]]; const ce=[[st,"白を基調とした挙式会場で、ご家族・ゲストに見守られながら誓いのセレモニーを。"],music];
-    const sopt={"フラワーシャワー":["フラワーシャワー","挙式後、ゲストから花びらの祝福。最初の集合写真もここで。",20000],"バルーンリリース":["バルーンリリース","ゲスト全員でバルーンを空へ。青空に映える一枚が残ります。",50000],"生演奏":["生演奏の追加","披露宴の入場や歓談の時間も生演奏で華やかに。",40000]};
+    let ext=PR("ceremonyExtra")[L[1]]; const ce=[[st,"白を基調とした挙式会場で、ご家族・ゲストに見守られながら誓いのセレモニーを。"],music];
+    const sopt={"フラワーシャワー":["フラワーシャワー","挙式後、ゲストから花びらの祝福。最初の集合写真もここで。",OP("flowershower")],"バルーンリリース":["バルーンリリース","ゲスト全員でバルーンを空へ。青空に映える一枚が残ります。",OP("balloon")],"生演奏":["生演奏の追加","披露宴の入場や歓談の時間も生演奏で華やかに。",OP("live")]};
     const chosen=stage.filter(s=>sopt[s]); const take=P.p===0?chosen.slice(0,1):chosen;
     take.forEach(s=>{ce.push(sopt[s].slice(0,2));ext+=sopt[s][2]});
     if(ce.length<3) ce.push(["結婚証明書・リングピロー","ゲストに見守られながら署名する証明書は、一生の記念に。"]);
-    items[1]=ce.slice(0,4); add(1,"挙式料",150000); add(1,"挙式演出",ext);
+    items[1]=ce.slice(0,4); add(1,"挙式料",PR("ceremony")[L[1]]); add(1,"挙式演出",ext);
     // 2 コーデ
     const cn=(pal.map(x=>x[1]).slice(0,3)).join("×");
     items[2]=[[[`${pal[0][1]}×${pal[2][1]}のクラシックコーデ`,"会場本来の格調を活かし、上品にまとめます。"],["標準クロス・ナフキン・チェアカバー","季節やドレスに合わせてカラーをお選びいただけます。"],["ウェルカムボード設置","受付横にお名前入りのボードをご用意します。"]],
       [[cn,"テーマカラーで会場全体を統一します。"],[`テーマ「${th.w}」のウェルカムスペース`,th.wel],["テーブル名もテーマに合わせて",th.tbl]],
       [[`${cn}のロイヤルコーデ`,"シャンデリアの光と響き合う、最上級のコーディネート。"],["キャンドル100灯・ミラープレート","暗転時にはキャンドルの灯りが会場いっぱいに広がります。"],[`テーマ「${th.w}」のウェルカムスペース`,th.wel]]][L[2]];
-    add(2,"会場使用料（貸切）",200000); add(2,"会場コーディネート",[0,40000,100000][L[2]]*f);
+    add(2,"会場使用料（貸切）",PR("venue")[L[2]]); add(2,"会場コーディネート",PR("coord")[L[2]]*f);
     // 3 装花
     items[3]=[[["高砂：ミニマルアレンジ","白とグリーンを基調に、すっきりと上品に。"],["ゲスト卓：季節のセンター花","会話を妨げない、低めのアレンジ。"],["ブーケ＆ブートニア","ドレスに合わせたラウンドブーケと、新郎のブートニア。"]],
       [["高砂：ボリュームアレンジ",`テーマカラー（${pal[1][1]}・${pal[2][1]}）の季節の花で。`],["ゲスト卓：ボックスアレンジ","そのままお持ち帰りいただける、ゲストに喜ばれるスタイル。"],["ブーケ＋お色直し用ブーケ","お色直しのドレスに合わせてブーケも掛け替えます。"]],
       [["高砂：ロングガーランド","テーブルの端から端まで流れる、圧巻の花のガーランド。"],["ゲスト卓：高低差アレンジ＋キャンドル","背の高いアレンジで会場全体に立体感を。"],["キャスケードブーケ・挙式会場の装花","滝のように流れるブーケと、バージンロードの装花まで。"]]][L[3]];
-    add(3,"会場装花・ブーケ",[150000,160000,220000][L[3]]*f);
+    add(3,"会場装花・ブーケ",PR("flower")[L[3]]*f);
     // 4 料理
-    P.menu=MENU[L[4]]; P.foodU=FOODU[L[4]]; add(4,"お料理",P.foodU*G,`${yen(P.foodU)}円×${G}名`);
+    P.menu=MENU[L[4]]; P.foodU=PR("food")[L[4]]; add(4,"お料理",P.foodU*G,`${yen(P.foodU)}円×${G}名`);
     // 5 飲物
-    P.drinkU=DRINKU[L[5]];
+    P.drinkU=PR("drink")[L[5]];
     items[5]=[[["フリードリンク",`1名あたり ${yen(P.drinkU)}円。ビール・ワイン・焼酎・ソフトドリンク。`],["乾杯ドリンク","ビールまたはソフトドリンクで乾杯。"],["ノンアルコールも充実","お車のゲストやご年配の方にも安心です。"]],
       [["フリードリンク",`1名あたり ${yen(P.drinkU)}円。スパークリングワインも。`],["スパークリングワインで乾杯","グラスが響き合う、華やかな乾杯シーンに。"],[th.ck,"バーテンダーがふたりのテーマに合わせて考案します。"]],
       [["プレミアムドリンク",`1名あたり ${yen(P.drinkU)}円。ソムリエが料理に合わせてワインを選定。`],["シャンパンで乾杯","シャンパンタワーで乾杯の瞬間をドラマチックに。"],["バーカウンター設置","会場内にバーを設け、ゲストが好みの一杯を楽しめます。"]]][L[5]];
@@ -417,29 +455,29 @@ function gen(a){
     items[6]=[[["生クリームの2段ケーキ","季節のフルーツを飾った、シンプルで上品なケーキ。"],[fb?"ケーキ入刀＋ファーストバイト":"ケーキ入刀","おふたり最初の共同作業。"]],
       [["季節のフルーツのネイキッドケーキ","スポンジが見えるナチュラルなデザインで。"],[th.top,"ふたりのテーマをモチーフにしたオリジナルの飾り。"],["ケーキ入刀＋ファーストバイト","会場がいちばん盛り上がる、笑顔のシャッターチャンス。"]],
       [["3段オーダーケーキ","パティシエと打ち合わせて作る、世界にひとつのデザイン。"],[th.top,"ふたりのテーマをモチーフにしたオリジナルの飾り。"],["入刀＋ファーストバイト＋サンクスバイト","ご両親へのサンクスバイトで、感謝の気持ちも一緒に。"]]][L[6]];
-    add(6,"ウエディングケーキ",[70000,80000,100000][L[6]]*Math.max(.7,f));
+    add(6,"ウエディングケーキ",PR("cake")[L[6]]*Math.max(.7,f));
     // 7 衣裳
-    let dr=[300000,300000,380000][L[7]];
+    let dr=PR("dress")[L[7]];
     const d1=[["ウエディングドレス 1着","提携ショップの豊富なラインナップから、花嫁の一着を。"],["タキシード 1着","ドレスに合わせたカラーと形をご提案します。"],["小物一式","ベール・グローブ・アクセサリー・シューズまで。"]];
     const d2=[["ウエディングドレス＋カラードレス","お色直しはテーマカラーのカラードレスで。"],["タキシード 2着","カラードレスに合わせて新郎もお色直し。"],["小物一式","ベール・グローブ・アクセサリー・シューズまで。"]];
     const d3=[["インポートドレス＋カラードレス","海外ブランドのドレスで、憧れのスタイルを。"],["タキシード 2着","生地や仕立てにこだわった上質なタキシード。"],["前撮り用の衣裳レンタル","挙式前の前撮りでもお使いいただけます。"]];
     let di=[d1,d2,d3][L[7]].map(x=>x.slice());
-    if(a.dress==="ウエディングドレスのみ"&&L[7]>0){di[0]=[L[7]===2?"インポートドレス 1着":"上質なウエディングドレス 1着","お色直しなしで、一着をじっくり選び抜きます。"];dr-=60000}
-    if(a.dress==="お色直し2回以上"&&P.p>0){di.push(["カラードレス もう1着","2回目のお色直しで、さらに雰囲気を変えて。"]);dr+=100000}
-    if(a.dress==="和装も着たい"&&P.p>0){di.push(["和装（色打掛）での前撮り","洋装とは違う、凛とした和の装いも写真に。"]);dr+=120000}
+    if(a.dress==="ウエディングドレスのみ"&&L[7]>0){di[0]=[L[7]===2?"インポートドレス 1着":"上質なウエディングドレス 1着","お色直しなしで、一着をじっくり選び抜きます。"];dr-=OP("dressOnly")}
+    if(a.dress==="お色直し2回以上"&&P.p>0){di.push(["カラードレス もう1着","2回目のお色直しで、さらに雰囲気を変えて。"]);dr+=OP("dress2")}
+    if(a.dress==="和装も着たい"&&P.p>0){di.push(["和装（色打掛）での前撮り","洋装とは違う、凛とした和の装いも写真に。"]);dr+=OP("wasou")}
     items[7]=di.slice(0,4); add(7,"衣裳（新郎新婦）",dr);
     // 8 ヘアメイク
     items[8]=[[["挙式・披露宴 1スタイル","ドレスに合わせた、崩れにくい上品なヘアメイク。"],["新郎ヘアセット","新郎様の身だしなみもお任せください。"]],
       [["お色直しでヘアチェンジ","カラードレスに合わせて、雰囲気をがらりと変えて。"],["リハーサルメイク 1回","事前に仕上がりを確認でき、当日も安心です。"],["新郎ヘアセット","新郎様の身だしなみもお任せください。"]],
       [["ヘアチェンジ＋リハーサル 2回","納得いくまで相談できる、2回のリハーサル。"],["お母様の着付け・ヘアセット","ご両家のお母様の着付けとヘアセットもご一緒に。"],["新郎ヘアセット","新郎様の身だしなみもお任せください。"]]][L[8]];
-    add(8,"ヘアメイク・着付け",[80000,90000,100000][L[8]]);
+    add(8,"ヘアメイク・着付け",PR("hair")[L[8]]);
     // 9 写真
-    const ph=a.photo||[]; let pv=[120000,120000,150000][L[9]], mv=[0,40000,80000][L[9]];
+    const ph=a.photo||[]; let pv=PR("photo")[L[9]], mv=PR("movie")[L[9]];
     let pi=[[["当日スナップ 200カット","挙式から送賓まで、プロカメラマンが一日を撮影。"],["全データ納品","撮影データはすべてお渡しします。"]],
       [["当日スナップ 400カット＋アルバム20P","ゲストの表情まで丁寧に残し、上質なアルバムに。"],["当日ダイジェスト映像（約5分）","一日の流れを音楽とともに振り返る映像作品。"]],
       [["前撮り（ガーデン・館内）","挙式前に、館内のフォトスポットでゆっくり撮影。"],["スナップ 600カット＋アルバム30P","一日の物語を余すことなく記録します。"],["エンドロール撮って出し","当日の映像をその場で編集し、お開き前に上映。"]]][L[9]].map(x=>x.slice());
-    if(L[9]<2&&ph.includes("前撮り")&&P.p>0){pi.push(["前撮り","挙式前に、館内のフォトスポットで撮影。"]);pv+=80000}
-    if(L[9]<2&&ph.includes("エンドロール")&&P.p>0){pi.push(["エンドロール撮って出し","当日の映像をその場で編集し、お開き前に上映。"]);mv+=60000}
+    if(L[9]<2&&ph.includes("前撮り")&&P.p>0){pi.push(["前撮り","挙式前に、館内のフォトスポットで撮影。"]);pv+=OP("preshoot")}
+    if(L[9]<2&&ph.includes("エンドロール")&&P.p>0){pi.push(["エンドロール撮って出し","当日の映像をその場で編集し、お開き前に上映。"]);mv+=OP("endroll")}
     items[9]=pi.slice(0,4); add(9,"写真撮影",pv); add(9,"映像制作",mv);
     // 10 引出物
     P.giftU=giftU[L[10]];
@@ -449,7 +487,7 @@ function gen(a){
       [[gt+"（上質ライン）",`1名あたり ${yen(P.giftU)}円（引菓子込み）。`],["パティシエ特製の引菓子","焼き菓子の詰め合わせ。"],["お見送りのプチギフト","送賓の際、おふたりから手渡しする贈り物。"]]][L[10]];
     add(10,"引出物・引菓子",P.giftU*G,`${yen(P.giftU)}円×${G}名`);
     // 11 ペーパー
-    P.paperU=PAPERU[L[11]];
+    P.paperU=PR("paper")[L[11]];
     items[11]=[[["招待状・席次表・席札・メニュー","定番デザインから、会場の雰囲気に合うものを。"],["宛名書き・発送のご相談","招待状の準備もサポートします。"]],
       [th.inv,th.card,["オリジナル婚姻届（記念用）プレゼント","ふたりのテーマに合わせたデザインの婚姻届を記念にお贈りします。"]],
       [["活版印刷＋封蝋の招待状","凹凸のある活版印刷とシーリングスタンプで、格調高く。"],["名前入りメニュー表","ゲスト一人ひとりのお名前を入れたメニュー表。"],["オリジナル婚姻届（提出用＋記念用）プレゼント","提出用と記念用の2枚をセットでお贈りします。"]]][L[11]];
@@ -459,10 +497,10 @@ function gen(a){
     items[12]=[[["アクセスマップを招待状に同封","最寄り駅や空港からの行き方をわかりやすくご案内。"],["駐車場のご案内","お車でお越しのゲストにも安心です。"]],
       [["最寄りの駅⇔会場 送迎バス 1往復",`遠方のゲスト（約${far}名）も迷わず、手荷物も安心。`],["アクセスマップ同封","行き方をわかりやすくご案内。"]],
       [["送迎バス（駅・空港）2往復","飛行機でお越しのゲストも直接ご案内。"],["提携ホテルのご案内・手配","前泊・後泊が必要なゲストの宿泊もお手伝いします。"]]][hl];
-    add(12,"送迎・ゲスト対応",[0,30000,50000][hl]);
-    add(13,"プロジェクションマッピング",P.maps.length*SET.mapUnit,`${P.maps.length}種×${yen(SET.mapUnit)}円`);
-    add(0,"音響・照明",50000); add(0,"介添え",20000);
-    const svc=(P.foodU+P.drinkU)*G*.1+20000; add(0,"サービス料（料飲・会場の10％）",svc);
+    add(12,"送迎・ゲスト対応",PR("shuttle")[hl]);
+    P.mapUnit=PR("mapping")[P.p]; add(13,"プロジェクションマッピング",P.maps.length*P.mapUnit,`${P.maps.length}種×${yen(P.mapUnit)}円`);
+    add(0,"音響・照明",PR("sound")[P.p]); add(0,"介添え",PR("attend")[P.p]);
+    const rt=OP("svcRate")/100, svc=((P.foodU+P.drinkU)*G+PR("venue")[L[2]])*rt; add(0,`サービス料（料飲・会場の${OP("svcRate")}％）`,svc);
     P.rows=R; P.items=items;
     P.sub=R.reduce((s,r)=>s+r.v,0); P.tax=Math.round(P.sub*.1); P.total=P.sub+P.tax;
     P.gift=SET.giftPer*G; P.self=P.total-P.gift; P.pct=Math.round(P.total/budget*100);
@@ -505,9 +543,9 @@ function pages(S,pi){
   const MP={"オープニング":{no:"01",en:"Opening",nm:"オープニングマッピング",when:"新郎新婦 入場前（約90秒）",d:"入場前の約90秒。会場全体に光の演出が広がり、扉の前で「Welcome」に変わった瞬間、おふたりが入場します。",st:S.th.op,pt:"最初の1分で、会場の空気がひとつになります。"},
     "プロフィール":{no:"02",en:"Profile",nm:"プロフィールマッピング",when:"お色直し中座の間（約5分）",d:"お色直し中座の約5分。会場全体が絵本のように、出会いから今日までのふたりの物語を描きます。",st:["ふたりの生まれ年の空と街並みが壁一面に広がる","写真が絵本のページのようにめくれていく",`出会い（${a.meetTx||a.meet||"ふたりの出会い"}）を光で表現`,`${a.hobbyTx||"ふたりの好きなこと"}の思い出を重ねていく`],pt:"スクリーンではなく、会場全体が「ふたりの物語」になります。"},
     "エンドスタート":{no:"03",en:"End Start",nm:"エンドスタートマッピング",when:"お開き前・謝辞のあと（約2分）",d:"お開き前の約2分。ゲスト全員の名前が星座のように浮かび、「おわりは、ふたりのはじまり」へ。",st:["今日1日を振り返る光の粒が天井から降りそそぐ","ゲスト全員の名前が星座のように壁に浮かぶ","「おわりは、ふたりのはじまり」のメッセージ","新しい家族の道がまっすぐ扉へ延び、退場へ"],pt:"感謝を伝え、余韻を残す。結婚式の「最後の記憶」をつくります。"}};
-  pg(`<div class="page pad">${run}<div class="en">Original Projection Mapping</div><h2>オリジナル・プロジェクションマッピング</h2><p class="lead" style="margin-bottom:4mm">披露宴会場の壁と天井いっぱいに、おふたりの物語を描くオリジナル映像。1種 ${yen(SET.mapUnit)}円（税別）で、PLAN ${P.key} には ${nmap}種を収録しています。</p><div class="mov">${Object.keys(MP).map((k,i)=>{const m=MP[k],inc=P.maps.includes(k);return `<div class="mo">${ph("mapping",i)}<div class="b"><div class="en">${m.no}　${m.en} Mapping</div><h4>${m.nm}</h4><p>${esc(m.d)}</p><div class="st ${inc?"in":"op"}">${inc?"このプランに含まれます":"オプション追加　"+yen(SET.mapUnit)+"円（税別）"}</div></div></div>`}).join("")}</div>${ft("{N}")}</div>`);
+  pg(`<div class="page pad">${run}<div class="en">Original Projection Mapping</div><h2>オリジナル・プロジェクションマッピング</h2><p class="lead" style="margin-bottom:4mm">披露宴会場の壁と天井いっぱいに、おふたりの物語を描くオリジナル映像。1種 ${yen(P.mapUnit)}円（税別）で、PLAN ${P.key} には ${nmap}種を収録しています。</p><div class="mov">${Object.keys(MP).map((k,i)=>{const m=MP[k],inc=P.maps.includes(k);return `<div class="mo">${ph("mapping",i)}<div class="b"><div class="en">${m.no}　${m.en} Mapping</div><h4>${m.nm}</h4><p>${esc(m.d)}</p><div class="st ${inc?"in":"op"}">${inc?"このプランに含まれます":"オプション追加　"+yen(P.mapUnit)+"円（税別）"}</div></div></div>`}).join("")}</div>${ft("{N}")}</div>`);
   Object.keys(MP).forEach((k,i)=>{if(!P.maps.includes(k))return;const m=MP[k];
-    pg(`<div class="page"><div class="split">${ph("mapping",i,"big")}<div class="side"><div class="ct"><span class="cno">${m.no}</span><div><span class="en">${m.en} Mapping</span><h3>${m.nm}</h3></div></div><div class="mm"><div><b>上映タイミング</b>${m.when}</div><div><b>料金</b>${yen(SET.mapUnit)}円（税別）</div></div><div class="board">${m.st.map((s,j)=>`<div class="fr">${ph("mapping",i+j+1)}<p><b>${j+1}</b>${esc(s)}</p></div>`).join("")}</div><p class="intro" style="margin:0;color:var(--navy)">${m.pt}</p></div></div><div class="imn">※写真はイメージです</div>${ft("{N}")}</div>`)});
+    pg(`<div class="page"><div class="split">${ph("mapping",i,"big")}<div class="side"><div class="ct"><span class="cno">${m.no}</span><div><span class="en">${m.en} Mapping</span><h3>${m.nm}</h3></div></div><div class="mm"><div><b>上映タイミング</b>${m.when}</div><div><b>料金</b>${yen(P.mapUnit)}円（税別）</div></div><div class="board">${m.st.map((s,j)=>`<div class="fr">${ph("mapping",i+j+1)}<p><b>${j+1}</b>${esc(s)}</p></div>`).join("")}</div><p class="intro" style="margin:0;color:var(--navy)">${m.pt}</p></div></div><div class="imn">※写真はイメージです</div>${ft("{N}")}</div>`)});
   const has=k=>P.maps.includes(k);
   const TL=[["11:00","挙式","chapel","誓いのセレモニー"],["11:30","アフターセレモニー","garden",(a.stage||[]).includes("フラワーシャワー")?"フラワーシャワーで祝福を":"ゲストと記念撮影"],["12:00","披露宴入場","mapping",has("オープニング")?"オープニングマッピングで華やかに":"華やかに入場"],["12:15","乾杯・お食事","drink","シェフ特製のフレンチを"],["12:45","ケーキ入刀","cake","笑顔のシャッターチャンス"],["13:10","お色直し中座","mapping",has("プロフィール")?"プロフィールマッピングでふたりの物語を":"ゲストはご歓談"],["13:40","再入場・歓談","dress","テーブルラウンドでゲストのもとへ"],["14:20",(a.stage||[]).includes("花嫁の手紙")?"花嫁の手紙・謝辞":"謝辞","flower","ご両親への感謝を"],["14:35","お開き","mapping",has("エンドスタート")?"エンドスタートマッピングで新しい門出へ":"感謝を込めて"],["15:00","送賓","gift",pi===2?"プチギフトを手渡しでお見送り":"ゲストお一人おひとりにご挨拶"]];
   pg(`<div class="page pad">${run}<div class="en">Wedding Day</div><h2>当日の流れ（イメージ）</h2><div class="tls">${TL.map((t,j)=>`<div class="tl${t[3].includes("マッピング")?" hl":""}">${ph(t[2],j)}<div class="x"><div class="tm">${t[0]}</div><b>${t[1]}</b><span>${t[3]}</span></div></div>`).join("")}</div><div class="imn" style="left:16mm">※進行・時間は一例です。写真はイメージです。</div>${ft("{N}")}</div>`);
@@ -581,13 +619,30 @@ async function loadHist(){
 }
 
 /* ================= 設定 ================= */
-function fillSet(){$("#sName").value=SET.name;$("#sAddr").value=SET.addr;$("#sTel").value=SET.tel||"";$("#sMap").value=SET.mapUnit;$("#sGift").value=SET.giftPer;$("#brandName").textContent=SET.name}
+function fillSet(){$("#sName").value=SET.name;$("#sAddr").value=SET.addr;$("#sTel").value=SET.tel||"";$("#sGift").value=SET.giftPer;$("#brandName").textContent=SET.name}
 $("#saveSet").onclick=async()=>{
-  SET={name:$("#sName").value.trim()||"式場名",addr:$("#sAddr").value.trim(),tel:$("#sTel").value.trim(),mapUnit:+String($("#sMap").value).replace(/\D/g,"")||200000,giftPer:+String($("#sGift").value).replace(/\D/g,"")||30000};
+  SET={name:$("#sName").value.trim()||"式場名",addr:$("#sAddr").value.trim(),tel:$("#sTel").value.trim(),giftPer:+String($("#sGift").value).replace(/\D/g,"")||30000};
   fillSet(); const db=await use("db");
   ls.set("wpm_set",SET);$("#setNote").textContent="この端末に保存しました"
   if(CUR){CUR=gen(CUR.a);showProposal()}
 };
+const num=v=>{const n=+String(v).replace(/[^\d]/g,"");return isFinite(n)?n:0};
+function renderPr(){
+  $("#prBody").innerHTML=PRICE_DEF.map(r=>`<tr><th>${r[1]}</th><td class="u">${r[2]}</td>${[0,1,2].map(i=>`<td><input inputmode="numeric" data-k="${r[0]}" data-i="${i}" value="${PR(r[0])[i]}" aria-label="${r[1]} パターン${i+1}"></td>`).join("")}</tr>`).join("");
+  $("#opBody").innerHTML=OPT_DEF.map(o=>`<label class="fld">${o[1]}<input inputmode="numeric" data-o="${o[0]}" value="${OP(o[0])}"></label>`).join("");
+}
+async function savePrices(){
+  const db=await use("db");
+  ls.set("wpm_pr",{prices:PRICES,opts:OPTS});$("#prNote").textContent="この端末に保存しました"
+  if(CUR){CUR=gen(CUR.a);showProposal()}
+}
+$("#savePr").onclick=()=>{
+  const P2={},O2={};
+  document.querySelectorAll("#prBody input").forEach(i=>{(P2[i.dataset.k]=P2[i.dataset.k]||PR(i.dataset.k).slice())[+i.dataset.i]=num(i.value)});
+  document.querySelectorAll("#opBody input").forEach(i=>{O2[i.dataset.o]=num(i.value)});
+  PRICES=P2;OPTS=O2;renderPr();savePrices();
+};
+$("#resetPr").onclick=()=>{PRICES={};OPTS={};renderPr();$("#prNote").textContent="初期値を表示しています。「料金を保存する」で確定します"};
 let ASSETS=null;
 function renderSlots(){
   $("#slots").innerHTML=SLOTS.map(s=>`<div class="slot"><b>${s[1]}</b><p>${s[2]}</p><div class="thumbs">${(PHOTOS[s[0]]||[]).length?"":(DEF[s[0]]||[]).map(k=>`<div class="th" style="background-image:url('img/${k}.jpg');opacity:.45" title="イメージ写真"></div>`).join("")}${(PHOTOS[s[0]]||[]).map((p,i)=>`<div class="th" style="background-image:url('${esc(p.url)}')">${ASSETS?`<button data-s="${s[0]}" data-i="${i}" aria-label="削除">×</button>`:""}</div>`).join("")}</div>${ASSETS?`<label class="up">写真を追加<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-s="${s[0]}"></label>`:""}</div>`).join("");
@@ -604,8 +659,8 @@ $("#slots").addEventListener("click",async e=>{const b=e.target.closest("button[
 /* ================= 画面切替・起動 ================= */
 function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.v===v?"page":"false"));$("#snav").hidden=v!=="survey";if(v==="history")loadHist();if(v==="proposal")requestAnimationFrame(fit);scrollTo(0,0)}
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>go(t.dataset.v));
-SET=Object.assign(SET,ls.get("wpm_set",{}));
-fillSet();renderQs();renderSlots();
+SET=Object.assign(SET,ls.get("wpm_set",{}));{const x=ls.get("wpm_pr",null);if(x){PRICES=x.prices||{};OPTS=x.opts||{}}}
+fillSet();renderPr();renderQs();renderSlots();
 (async()=>{
   ASSETS={upload:async f=>({id:String(Date.now())+Math.random().toString(36).slice(2,6),url:await shrink(f)})};
   try{const p=await idb.get("photos");if(p)PHOTOS=p}catch(e){}
