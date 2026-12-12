@@ -251,6 +251,40 @@ table.cmp tr.tot td{font-weight:700;color:var(--navy);font-size:10pt}
 .fq b::before{content:"Q. ";color:var(--gold)}
 .fq p{font-size:8.6pt;color:#444;line-height:1.75;margin:.8mm 0 0}
 
+
+/* 追加ページ */
+.toc{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm 5mm;margin-top:2mm}
+.toc .ti{display:flex;gap:3mm;align-items:baseline;border-bottom:.2mm solid var(--line);padding:2.4mm 0}
+.toc .ti em{font-style:normal;color:var(--gold);font-size:13pt;width:9mm;flex:none}
+.toc .ti b{font-weight:600;color:var(--navy);font-size:10pt;line-height:1.45;flex:1}
+.toc .ti span{font-size:7.5pt;color:var(--mute);font-family:"Noto Sans JP",sans-serif}
+.tocb{display:flex;gap:6mm;margin-top:6mm}.tocb .pic{flex:1;height:52mm;border-radius:2.5mm}
+.story p{font-size:10.2pt;line-height:2}
+.narr{margin-top:4mm;background:#fff;border:.25mm solid var(--gold2);border-radius:2mm;padding:4mm 5mm;font-size:9.4pt;line-height:1.95;color:#3a3a3a}
+.narr b{display:block;color:var(--gold);font-size:8pt;letter-spacing:.15em;font-weight:400;margin-bottom:1mm;font-family:"Noto Sans JP",sans-serif}
+table.play{width:100%;border-collapse:collapse;font-size:9.6pt}
+table.play th,table.play td{border-bottom:.2mm solid var(--line);padding:4.6mm 2.5mm;text-align:left;vertical-align:top;line-height:1.6}
+table.play thead th{background:var(--navy);color:#fff;font-weight:500;font-family:"Noto Sans JP",sans-serif;font-size:8.5pt}
+table.play td.sc{color:var(--gold);width:30mm}
+table.play td.hl{color:var(--fuji);font-weight:600}
+.mvs{display:grid;grid-template-columns:1fr 1fr;gap:3.5mm}
+.mv{background:#fff;border:.2mm solid var(--line);border-radius:2mm;padding:5.5mm 4mm;font-size:9.2pt;line-height:1.6}
+.mv b{color:var(--navy);display:block;font-size:9.4pt}
+.chk{list-style:none;margin:0;padding:0}
+.chk li{display:flex;gap:3mm;align-items:flex-start;border-bottom:.2mm solid var(--line);padding:3.9mm 0;font-size:10.2pt;line-height:1.55}
+.chk li i{flex:none;width:4.2mm;height:4.2mm;border:.35mm solid var(--gold);border-radius:.8mm;margin-top:.5mm;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:8pt;color:#fff;font-family:"Noto Sans JP",sans-serif}
+.chk li.ok i{background:var(--fuji);border-color:var(--fuji)}
+.chk li small{display:block;color:var(--mute);font-size:8.4pt}
+.chh{font-size:12pt;color:var(--navy);font-weight:600;margin:0 0 3mm}
+.bens{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin:2mm 0 4mm}
+.ben{background:#fff;border:.2mm solid var(--line);border-radius:2mm;padding:3mm 4mm}
+.ben b{color:var(--navy);font-size:10pt;display:block;line-height:1.45}
+.ben p{font-size:8.3pt;line-height:1.65;color:#444;margin:1mm 0 0}
+.form{border:.3mm solid var(--navy);border-radius:2mm;overflow:hidden;font-family:"Noto Sans JP",sans-serif}
+.form .fh{background:var(--navy);color:#fff;font-size:9pt;padding:1.8mm 4mm;letter-spacing:.1em}
+.form .fr{display:flex;border-top:.2mm solid var(--line);font-size:8.5pt}
+.form .fr span{width:34mm;flex:none;background:#f5f2ec;color:#6d5a36;padding:2.6mm 3mm}
+.form .fr div{flex:1;padding:2.6mm 3mm;color:#333}
 #render{position:fixed;left:-10000px;top:0}
 .dlg{position:fixed;inset:0;background:rgba(30,30,40,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}.dlgb{background:#fff;border-radius:14px;padding:22px 24px;max-width:420px;width:100%}.dlgb p{margin:0 0 18px;font-size:16px}.dlgb .r{display:flex;gap:10px;justify-content:flex-end}
 @media print{
@@ -562,6 +596,9 @@ function pages(S,pi){
   pg(`<div class="page cover"><div class="bgi"><img class="im" alt="" src="${PHOTOS.sky||art("sky",pi+3,S.pal)}"></div><div class="veil"></div><div class="ct"><div class="k">ORIGINAL FUNERAL PROPOSAL</div><h1>わたしの葬儀を、<br>わたしがプロデュースする。</h1><div class="nm">${nm}　オリジナル葬儀ご提案書</div><div class="pl">PLAN ${P.key}「${P.name}」— ${P.sub}</div></div><div class="hall">${esc(SET.name)}<br>${new Date(CUR.date).toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"})}</div></div>`);
   // 2 ごあいさつ
   pg(`<div class="page"><div class="split">${ph("candle",pi,S)}<div class="side greet"><div class="en">Greeting</div><h2>ごあいさつ</h2><p>${nm}</p><p>このたびは、ご自身のお葬儀について、私どもにご相談いただき誠にありがとうございます。</p><p>お答えいただいたアンケートをもとに、${nm}だけのオリジナル葬儀を3つのプランにまとめました。本書はそのうちの「PLAN ${P.key}　${P.name}」です。</p><p>お葬儀は、人生の最後のセレモニーです。歩んでこられた道のり、大切にしてきたもの、そして感謝の気持ち。そのすべてを、ご家族と一緒にご覧いただければ幸いです。</p><div class="sign">${esc(SET.name)}<br>${A.staff||SET.staff?"担当　"+esc(A.staff||SET.staff):"スタッフ一同"}</div></div></div>${ft("sl")}</div>`);
+  // 目次
+  const TOC=[["ごあいさつ",2],["なぜ、ご自身でプロデュースするのか",4],["ご回答と、プランを選んだ理由",5],["人生の物語",6],["お葬儀のコンセプト",7],["オリジナル演出",8],["祭壇と会場のしつらえ",9],["音楽と映像",10],["プロジェクションマッピング",11],["おもてなし",12],["当日の流れ",13],["お見積り",14],["3つのプランの違い",15],["ご家族へ、参列者へ",16],["ご家族に伝えておくこと",17],["準備しておくことリスト",18],["生前予約のご案内",19],["これからの流れ",20]];
+  pg(`<div class="page pad">${run}<div class="en">Contents</div><h2>人生の最後のセレモニーを、この一冊に</h2><div class="toc">${TOC.map(t=>`<div class="ti"><em>${String(t[1]).padStart(2,"0")}</em><b>${t[0]}</b></div>`).join("")}</div><div class="tocb">${ph("altar",pi+9,S)}${ph("candle",pi+9,S)}${ph("flower",pi+9,S)}${ph("mapping",pi+9,S)}</div>${ft()}</div>`);
   // 3 なぜ
   const mot=(A.motive||[]).map(m=>MOTMAP[m]||m);
   pg(`<div class="page pad">${run}<div class="en">Why Produce Your Own Funeral</div><h2>なぜ、ご自身で葬儀をプロデュースするのか</h2><p class="lead">葬儀は「残された家族がするもの」と考えられてきました。けれども、送られるご本人が生前に想いを形にしておくことで、お別れはもっとその人らしく、ご家族にとってもやさしいものになります。</p><div class="whyg">${WHY.map((w,i)=>`<div class="wy${mot.includes(w[0])?" sel":""}">${mot.includes(w[0])?'<span class="tag">あなたの理由</span>':""}<div class="n">0${i+1}</div><b>${w[1]}</b><p>${w[2]}</p></div>`).join("")}</div>${A.worry&&A.worry!=="特にない"?`<div class="whyq">いちばんの気がかりは「${esc(A.worry)}」とのこと。本書では、その点も含めて準備しておけることをまとめています。</div>`:`<div class="whyq">本書は「もしもの時」のためだけのものではありません。ご家族と人生をふり返り、想いを分かち合うための一冊です。</div>`}${ft()}</div>`);
@@ -570,6 +607,11 @@ function pages(S,pi){
   AR[0][1]=nm;
   const why=pi===S.rec?`ご予算・お呼びしたい方の人数・ご希望の演出から、3つのプランの中でいちばんのおすすめです。`:pi<S.rec?`おすすめのPLAN ${S.plans[S.rec].key}より費用をおさえ、大切なところに絞ったプランです。`:`ご希望の演出をすべて盛り込み、人生をより華やかにたたえるプランです。`;
   pg(`<div class="page pad">${run}<div class="en">Your Answers</div><h2>ご回答と、このプランを選んだ理由</h2><div class="c2"><div><table class="ans">${AR.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table></div><div><div class="dg"><div class="k">${nm}の人生のタイプ</div><div class="t">${S.lf.type}</div><p>${S.lf.d}。</p><ul><li>伝えたい言葉は「${esc(S.theme)}」</li><li>お別れの雰囲気は「${esc(A.mood||"温かく")}」</li><li>好きな色は「${esc(A.color||"藤色")}」</li></ul></div><div class="why2"><b>PLAN ${P.key}「${P.name}」を選んだ理由</b>${pi===S.rec?"（いちばんのおすすめ）":""}<br>${why}</div></div></div>${ft()}</div>`);
+  // 人生の物語
+  const vals=(A.value||[]);
+  const fam=(A.family||[]).filter(x=>x!=="ひとり暮らし");
+  const narr=`${esc(A.name||"故人")}様は、「${esc(A.life||"穏やかな日々")}」の言葉どおりの人生を歩まれました。${vals.length?`何よりも${vals.map(esc).join("、")}を大切にされ、`:""}${A.hobby?`${esc(A.hobby)}を心から楽しまれていました。`:"日々の暮らしを慈しんでこられました。"}${fam.length?`${fam.slice(0,4).map(esc).join("、")}に囲まれたその笑顔は、`:"その笑顔は、"}今も私たちの心に残っています。最後に伝えたい言葉は「${esc(S.theme)}」。どうぞ、その想いとともにお見送りください。`;
+  pg(`<div class="page"><div class="split">${ph("memory",pi+3,S)}<div class="side story"><div class="en">Life Story</div><h2>${nm}の人生の物語</h2><p>${S.lf.d}。${vals.length?`大切にしてきたのは「${vals.map(esc).join("」「")}」。`:""}${A.hobby?`${esc(A.hobby)}に打ち込んだ日々も、かけがえのない時間です。`:""}</p><p>この物語は、メモリアル映像や思い出コーナー、司会の人生紹介として、お葬儀の中で参列者のみなさまと分かち合います。</p><div class="narr"><b>司会による人生紹介（文例）</b>${narr}</div><p class="nt" style="margin-top:3mm">※文例です。ご相談の中で、エピソードを伺いながら一緒に仕上げます。</p></div></div>${ft("sl")}</div>`);
   // 5 コンセプト
   pg(`<div class="page"><div class="split rev">${ph("altar",pi,S)}<div class="side"><div class="en">Concept</div><h2>お葬儀のコンセプト</h2><div class="bigq">${esc(S.lf.c)}</div><p class="lead">「${esc(A.life||"穏やかな日々")}」と表された人生を、「${esc(S.theme)}」の言葉とともにお送りします。${esc(A.mood||"温かく")}、${nm}らしいお別れのひとときを。</p><div class="en" style="margin-top:5mm">Theme Color</div><div class="sws">${S.pal.map((c,i)=>`<div class="sw"><i style="background:${c}"></i><span>${["ベース","メイン","アクセント"][i]}</span></div>`).join("")}</div><div class="en">Keyword</div><div class="kw">${kws.map(k=>`<span>${esc(k)}</span>`).join("")}</div></div></div>${ft("sr")}</div>`);
   // 6 オリジナル演出
@@ -582,6 +624,12 @@ function pages(S,pi){
    <div class="it">${ph("memory",pi+5,S)}<div class="b"><b>遺影・思い出コーナー${tag(1)}</b><p>遺影には「${esc(A.photo||"お好きな写真")}」を。${["受付横に小さな思い出コーナーを設けます。","受付に、写真と愛用品の思い出コーナーを設けます。","写真・愛用品・作品を集めた特設ギャラリーを設けます。"][pi]}</p><div class="pr">${yen(r("遺影・メモリアル").v)}円</div></div></div>
    <div class="it">${ph("candle",pi+5,S)}<div class="b"><b>音楽と映像${tag(P.music||P.movie)}</b><p>${esc(A.music||"静かなピアノ")}を中心に選曲。${P.movie?"人生の歩みをまとめたメモリアル映像（約5分）を上映します。":"メモリアル映像は追加できます。"}${P.music?"生演奏の献奏でお送りします。":""}</p><div class="pr">${P.movie+P.music?yen(P.movie+P.music)+"円":"オプション"}</div></div></div>
   </div>${ft()}</div>`);
+  // 音楽と映像
+  const MG={"クラシック":["G線上のアリア（バッハ）","アヴェ・マリア（シューベルト）","月の光（ドビュッシー）"],"静かなピアノ":["やさしいピアノ・ソロ","ノクターン（ショパン）","ジムノペディ（サティ）"],"讃美歌・聖歌":["讃美歌・聖歌から","アメイジング・グレイス","アヴェ・マリア（グノー）"],"オルゴール":["思い出の曲のオルゴール編曲","オルゴールの子守歌","オルゴールの名曲集"],"和楽器（琴・尺八）":["琴の調べ","尺八の独奏","「さくらさくら」の和楽器演奏"]};
+  const mg=MG[A.music]||[`${esc(A.music||"静かなピアノ")}の名曲から、穏やかな一曲`,`${esc(A.music||"静かなピアノ")}の思い出の一曲`,`${esc(A.music||"静かなピアノ")}をやさしいアレンジで`];
+  const PL=[["開式前・お迎え",mg[0],"会場を静かに満たすBGM"],["開式・黙とう","静かなピアノ・ソロ","心を落ち着けるひととき"],["人生の歩み（映像）",mg[1],"メモリアル映像・マッピングとともに"],["献花・お別れ",mg[2],P.music?"生演奏の献奏でお送りします":"お花を手向けながら"],["出棺",A.song?`「${esc(A.song)}」`:"ご家族と選ぶ思い出の一曲","「"+esc(S.theme)+"」の言葉とともに"]];
+  const MV=[["はじまり","生まれ育った家、ふるさとの風景"],["若い頃","学生時代、青春の思い出"],["仕事・打ち込んだこと",A.hobby?esc(A.hobby)+"を楽しむ姿":"働く姿、活躍の記録"],["家族とともに","結婚、子育て、家族旅行"],["近年の笑顔","お孫さんや仲間との写真"],["メッセージ","ご本人からの言葉で締めくくり"]];
+  pg(`<div class="page pad">${run}<div class="en">Music &amp; Movie</div><h2>音楽と映像で、人生をふり返る</h2><div class="c2" style="gap:8mm"><div style="flex:1.15"><div class="chh">場面ごとの選曲プラン（${esc(A.music||"静かなピアノ")}）</div><table class="play"><thead><tr><th>場面</th><th>曲（ご提案）</th><th>演出</th></tr></thead><tbody>${PL.map((r,j)=>`<tr><td class="sc">${r[0]}</td><td class="${j===4&&A.song?"hl":""}">${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table><p class="nt" style="margin-top:2mm">※曲はご相談のうえ決定します。会場でお流しする音源は会館でご用意します。</p></div><div><div class="chh">メモリアル映像の構成（約5分）${P.movie?'<span class="tagin in">含まれます</span>':'<span class="tagin op">追加できます</span>'}</div><div class="mvs">${MV.map((m,j)=>`<div class="mv"><b>${String(j+1).padStart(2,"0")}　${m[0]}</b>${m[1]}</div>`).join("")}</div><p class="nt" style="margin-top:3mm">写真20〜30枚ほどをお預かりし、音楽に合わせて編集します。${S.wish.includes("ふるさとの風景の映像")?"ふるさとの風景の映像も織り込みます。":""}</p></div></div>${ft()}</div>`);
   // 8 マッピング
   pg(`<div class="page pad">${run}<div class="en">Memorial Projection Mapping</div><h2>メモリアル・プロジェクションマッピング</h2><p class="lead" style="margin-bottom:4mm">式場の壁と祭壇いっぱいに、${nm}の人生を光で描くオリジナル映像。1種 ${yen(SET.price.map[pi])}円（税別）で、PLAN ${P.key} には ${P.nmap}種を収録しています。</p><div class="mov">${Object.keys(MP).map((k,i)=>{const m=MP[k],inc=P.maps.includes(k);return `<div class="mo">${ph("mapping",i+pi*3,S)}<div class="b"><div class="en">${m.no}　${m.en}</div><h4>${m.nm}</h4><p>${m.d.replace("{theme}",esc(S.theme))}</p><div class="st ${inc?"in":"op"}">${inc?"このプランに含まれます":"追加できます　"+yen(SET.price.map[pi])+"円（税別）"}</div></div></div>`}).join("")}</div>${ft()}</div>`);
   // 9 料理・返礼品
@@ -601,6 +649,14 @@ function pages(S,pi){
   pg(`<div class="page"><div class="split">${ph("flower",pi+7,S)}<div class="side"><div class="en">Message</div><h2>ご家族へ、参列者へ</h2>${A.msgFam?`<div class="letter"><span class="to">ご家族へ</span>${esc(A.msgFam)}<span class="fr">${nm.replace(" 様","")}</span></div>`:`<div class="letter"><span class="to">ご家族へ</span>（ここに、ご家族へのメッセージが入ります。ご相談の中で、ゆっくりお書きください。）</div>`}${A.msgGuest?`<p style="margin-top:5mm;font-size:10pt"><span style="color:var(--fuji);font-size:8.5pt;letter-spacing:.15em">参列してくださる方へ</span><br>${esc(A.msgGuest)}</p>`:""}<p class="nt" style="margin-top:4mm">このメッセージは、お葬儀の中で司会がご紹介するほか、返礼品のカードにもお使いいただけます。</p></div></div>${ft("sl")}</div>`);
   // 14 ご家族と共有すること
   pg(`<div class="page pad">${run}<div class="en">Notes for Family</div><h2>ご家族に伝えておくこと</h2><div class="c2"><div><ul class="mlist"><li><b>喪主</b>${esc(A.mourner||"未定")}</li><li><b>宗教・形式</b>${esc(A.religion||"未定")}</li><li><b>日程</b>${esc(A.style||"おまかせ")}</li><li><b>お呼びしたい方</b>${esc(A.scale||"—")}</li><li><b>遺影の写真</b>${esc(A.photo||"未定")}</li><li><b>流してほしい曲</b>${esc(A.song||A.music||"未定")}</li><li><b>選んだプラン</b>PLAN ${P.key}「${P.name}」（${yen(P.total)}円）</li><li><b>相談先</b>${esc(SET.name)}${SET.tel?"　TEL "+esc(SET.tel):""}</li></ul></div><div><div class="fq"><b>まだ元気なのに、準備してもよいのでしょうか。</b><p>はい。お元気なうちだからこそ、ご自身の想いをゆっくり形にできます。内容はいつでも見直せます。</p></div><div class="fq"><b>家族にどう伝えればよいですか。</b><p>この提案書を一緒にご覧ください。「こうしてほしい」が書いてあるだけで、ご家族の迷いは大きく減ります。</p></div><div class="fq"><b>費用はいつ支払うのですか。</b><p>生前に内容を決めておき、お支払いはお葬儀の後でも構いません。積立などの方法もご相談いただけます。</p></div><div class="fq"><b>宗教者の手配はできますか。</b><p>ご希望に合わせてご紹介します。菩提寺がある場合は、事前にご相談されることをおすすめします。</p></div></div></div>${ft()}</div>`);
+  // 準備リスト
+  const CK1=[["遺影に使う写真",A.photo?`ご希望：${esc(A.photo)}`:"表情のよい、ピントの合った写真を",!!A.photo&&A.photo!=="これから撮影したい"&&A.photo!=="家族に任せる"],["映像用の写真（20〜30枚）","幼い頃から最近まで、年代ごとに",false],["流してほしい曲",A.song?`「${esc(A.song)}」`:"思い出の一曲を",!!A.song],["ご家族へのメッセージ",A.msgFam?"ご用意いただいています":"ご自身の言葉で",!!A.msgFam],["思い出の品・愛用品",A.hobby?esc(A.hobby)+"の道具や作品など":"飾りたい品を",false],["お知らせしたい方の名簿","友人・会社・地域の方の連絡先",false]];
+  const rel=String(A.religion||"");
+  const CK2=[["喪主",A.mourner&&A.mourner!=="まだ決めていない"?`ご希望：${esc(A.mourner)}`:"どなたにお願いするか",!!A.mourner&&A.mourner!=="まだ決めていない"],["宗教者・菩提寺の連絡先",rel.startsWith("仏式")?"お寺の名前と連絡先":"必要に応じて",false],["費用の準備方法","預貯金・保険・積立など",false],["お墓・供養のこと","納骨先、法要の希望",false],["連絡の範囲","家族葬か、広くお知らせするか",!!A.scale],["この提案書の置き場所","ご家族が分かる場所に",false]];
+  const li=r=>`<li class="${r[2]?"ok":""}"><i>${r[2]?"✓":""}</i><div>${r[0]}<small>${r[1]}</small></div></li>`;
+  pg(`<div class="page pad">${run}<div class="en">Checklist</div><h2>準備しておくことリスト</h2><p class="lead" style="margin-bottom:4mm">アンケートでお答えいただいた項目には、すでに印がついています。残りの項目を、少しずつご準備ください。</p><div class="c2" style="gap:10mm"><div><div class="chh">ご用意いただくもの</div><ul class="chk">${CK1.map(li).join("")}</ul></div><div><div class="chh">ご家族と話しておくこと</div><ul class="chk">${CK2.map(li).join("")}</ul></div></div>${ft()}</div>`);
+  // 生前予約
+  pg(`<div class="page"><div class="split rev">${ph("sky",pi+6,S)}<div class="side" style="padding:13mm 13mm"><div class="en">Pre-Arrangement</div><h2>生前予約のご案内</h2><p style="font-size:9.6pt">本書の内容でお葬儀をお預かりする「生前予約」をおすすめしています。決めておくことで、もしもの時もご本人の想いのとおりにお送りできます。</p><div class="bens"><div class="ben"><b>想いのとおりに</b><p>花・音楽・演出・メッセージを、そのままお預かりします。</p></div><div class="ben"><b>ご家族が迷わない</b><p>もしもの時は、お電話ひとつで準備が始まります。</p></div><div class="ben"><b>費用が分かる</b><p>前もって内容と金額をご確認いただけます。</p></div><div class="ben"><b>いつでも見直せる</b><p>お気持ちが変わったら、何度でも変更できます。</p></div></div><div class="form"><div class="fh">生前予約 お申込み内容（控え）</div><div class="fr"><span>お名前</span><div>${nm}</div></div><div class="fr"><span>ご予約プラン</span><div>PLAN ${P.key}「${P.name}」　${yen(P.total)}円（税込・概算）</div></div><div class="fr"><span>喪主（予定）</span><div>${esc(A.mourner||"")}</div></div><div class="fr"><span>ご家族の連絡先</span><div></div></div><div class="fr"><span>お申込み日</span><div>　　　年　　月　　日</div></div></div></div></div>${ft("sr")}</div>`);
   // 15 これから
   const NS=[["sky","STEP 1","内容を決める","この提案書をもとに、花・音楽・演出・人数を一緒に決めていきます。"],["memory","STEP 2","写真と言葉を用意","遺影や映像に使う写真、ご家族へのメッセージをご用意いただきます。"],["flower","STEP 3","ご家族と共有","内容をご家族と確認。控えをお渡しし、会館でも大切にお預かりします。"],["candle","STEP 4","もしもの時は","お電話ひとつで、決めた内容のとおりにお葬儀を執り行います。"]];
   pg(`<div class="page pad">${run}<div class="en">Next Step</div><h2>これからの流れ</h2><div class="nsteps">${NS.map((s,j)=>`<div class="ns">${ph(s[0],j+11,S)}<div class="t"><i>${s[1]}</i><h4>${s[2]}</h4><p>${s[3]}</p></div></div>`).join("")}</div><div class="ctc"><div class="t">${A.staff||SET.staff?"担当　"+esc(A.staff||SET.staff)+"<br>":""}<span style="font-size:9pt">ご不明な点は、いつでもお気軽にご相談ください。</span></div><div class="d">${esc(SET.name)}${SET.addr?"<br>"+esc(SET.addr):""}${SET.tel?"<br>TEL "+esc(SET.tel):""}</div></div>${ft()}</div>`);
