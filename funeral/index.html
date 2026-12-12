@@ -286,6 +286,8 @@ table.play td.hl{color:var(--fuji);font-weight:600}
 .form .fr span{width:34mm;flex:none;background:#f5f2ec;color:#6d5a36;padding:2.6mm 3mm}
 .form .fr div{flex:1;padding:2.6mm 3mm;color:#333}
 #render{position:fixed;left:-10000px;top:0}
+.dlg[hidden]{display:none!important}.sbtn{font-size:13px;color:#aeb4c2;border:1px solid rgba(255,255,255,.18);margin-left:6px}
+#pinIn{font:inherit;font-size:24px;letter-spacing:.4em;text-align:center;width:100%;min-height:54px;border:1px solid var(--line);border-radius:10px;background:#fdfcfa;margin-bottom:4px}#pinIn:focus{outline:2px solid var(--gold)}.pinerr{color:#b3261e!important;min-height:20px;margin:6px 0 10px!important;font-size:14px!important}.dlgb h3{font-family:"Noto Serif JP",serif;color:var(--navy);margin:0 0 6px;font-size:20px}
 .dlg{position:fixed;inset:0;background:rgba(30,30,40,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}.dlgb{background:#fff;border-radius:14px;padding:22px 24px;max-width:420px;width:100%}.dlgb p{margin:0 0 18px;font-size:16px}.dlgb .r{display:flex;gap:10px;justify-content:flex-end}
 @media print{
   @page{size:A4 landscape;margin:0}
@@ -304,11 +306,14 @@ table.play td.hl{color:var(--fuji);font-weight:600}
   <nav class="tabs" aria-label="画面">
     <button class="tab" data-v="survey" aria-current="page">アンケート</button>
     <button class="tab" data-v="proposal">提案書</button>
-    <button class="tab" data-v="history">履歴</button>
-    <button class="tab" data-v="settings">設定</button>
+    <button class="tab stf" data-v="history" hidden>履歴</button>
+    <button class="tab stf" data-v="settings" hidden>設定</button>
+    <button class="tab sbtn" id="staffBtn">スタッフ</button>
+    <button class="tab sbtn" id="lockBtn" hidden>ロック</button>
   </nav>
 </header>
 <div class="toast" id="toast" role="status"></div>
+<div class="dlg" id="pinDlg" hidden role="dialog" aria-modal="true" aria-labelledby="pinT"><div class="dlgb"><h3 id="pinT">スタッフ専用</h3><p id="pinM">暗証番号を入力してください。</p><input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="暗証番号"><p class="pinerr" id="pinErr"></p><div class="r"><button class="btn ghost" id="pinCancel">キャンセル</button><button class="btn pri" id="pinOk">OK</button></div></div></div>
 
 <main>
 <section class="view on" id="v-survey" aria-labelledby="sv-t">
@@ -354,6 +359,7 @@ table.play td.hl{color:var(--fuji);font-weight:600}
     <div class="ptw"><table class="pt" id="priceT"></table></div>
   </div>
   <div class="card"><h2>写真</h2><p class="note">写真を登録すると、提案書のイメージ画像が会館の写真に置き換わります。写真はこの端末（このブラウザ）の中に保存されます。未登録のところは、回答に合わせた色のイメージ画が入ります。</p><div class="setg" id="slots"></div></div>
+  <div class="card"><h2>スタッフ用の暗証番号</h2><p class="note">「設定」と「履歴」は、暗証番号を入れたスタッフだけが開けます。アンケート画面に戻るとき、「ロック」を押したとき、10分間操作がないときに自動でロックされます。</p><button class="btn ghost" id="pinChange">暗証番号を変更する</button></div>
   <div class="card"><h2>データ</h2><div class="inrow"><button class="btn ghost" id="exportB">設定と履歴を書き出す</button><label class="btn ghost" style="display:inline-flex;align-items:center">読み込む<input type="file" id="importF" accept="application/json" hidden></label></div></div>
 </section>
 </main>
@@ -723,12 +729,36 @@ $("#slots").addEventListener("change",async e=>{const f=e.target.files&&e.target
 $("#slots").addEventListener("click",async e=>{const k=e.target.dataset.rm;if(!k)return;delete PHOTOS[k];await idb.del("ph_"+k);renderSettings()});
 function shrink(f){return new Promise((ok,ng)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.85))};im.onerror=ng;im.src=u})}
 $("#exportB").onclick=()=>{const d={set:SET,hist:ls.get("fpm_hist",[])};saveFile("葬儀提案書メーカー_データ.json",new Blob([JSON.stringify(d,null,1)],{type:"application/json"}))};
-$("#importF").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.set){SET=Object.assign({},DEF,d.set);SET.price=Object.assign({},DEF.price,d.set.price||{});saveSet()}if(Array.isArray(d.hist))ls.set("fpm_hist",d.hist);renderSettings();toast("読み込みました")}catch(x){toast("このファイルは読み込めませんでした")}};
+$("#importF").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.set){const ph=SET.pinHash;SET=Object.assign({},DEF,d.set);if(!SET.pinHash)SET.pinHash=ph;SET.price=Object.assign({},DEF.price,d.set.price||{});saveSet()}if(Array.isArray(d.hist))ls.set("fpm_hist",d.hist);renderSettings();toast("読み込みました")}catch(x){toast("このファイルは読み込めませんでした")}};
 
 /* ================= 画面切替 ================= */
-function showView(v){$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$$(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.v===v?"page":"false"));
+let STAFF=false,pinMode="",pinFirst="",pinNext="settings",idleT=null;
+const hashPin=async p=>{try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fpm-staff:"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=5381;for(const c of "fpm-staff:"+p)h=((h<<5)+h+c.charCodeAt(0))|0;return "s"+h}};
+function staffUI(){$$(".tab.stf").forEach(t=>t.hidden=!STAFF);$("#staffBtn").hidden=STAFF;$("#lockBtn").hidden=!STAFF}
+function lockStaff(){STAFF=false;staffUI();clearTimeout(idleT)}
+function bumpIdle(){if(!STAFF)return;clearTimeout(idleT);idleT=setTimeout(()=>{lockStaff();if(document.querySelector("#v-settings.on,#v-history.on"))showView("survey");toast("しばらく操作がなかったため、ロックしました")},10*60*1000)}
+document.addEventListener("pointerdown",bumpIdle);document.addEventListener("keydown",bumpIdle);
+function pinShow(mode){pinMode=mode;$("#pinErr").textContent="";$("#pinIn").value="";
+  $("#pinM").textContent=mode==="enter"?"暗証番号を入力してください。":mode==="new1"?"スタッフ用の暗証番号（4〜8桁の数字）を決めてください。":"確認のため、もう一度入力してください。";
+  $("#pinT").textContent=mode==="enter"?"スタッフ専用":"暗証番号の設定";$("#pinDlg").hidden=false;setTimeout(()=>$("#pinIn").focus(),50)}
+function pinClose(){$("#pinDlg").hidden=true;$("#pinIn").value=""}
+function staffOpen(next){pinNext=next||"settings";pinShow(SET.pinHash?"enter":"new1")}
+async function pinSubmit(){const v=$("#pinIn").value.trim();
+  if(pinMode==="enter"){if(await hashPin(v)===SET.pinHash){pinClose();STAFF=true;staffUI();bumpIdle();showView(pinNext)}else{$("#pinErr").textContent="暗証番号が違います";$("#pinIn").value=""}return}
+  if(!/^\d{4,8}$/.test(v)){$("#pinErr").textContent="4〜8桁の数字で入力してください";return}
+  if(pinMode==="new1"){pinFirst=v;pinShow("new2");return}
+  if(v!==pinFirst){$("#pinErr").textContent="1回目と違います。最初からやり直してください";pinFirst="";setTimeout(()=>pinShow("new1"),900);return}
+  SET.pinHash=await hashPin(v);saveSet();pinClose();STAFF=true;staffUI();bumpIdle();toast("暗証番号を設定しました");showView(pinNext)}
+$("#pinOk").onclick=pinSubmit;$("#pinIn").addEventListener("keydown",e=>{if(e.key==="Enter")pinSubmit()});
+$("#pinCancel").onclick=pinClose;
+$("#staffBtn").onclick=()=>staffOpen("settings");
+$("#lockBtn").onclick=()=>{lockStaff();if(document.querySelector("#v-settings.on,#v-history.on"))showView("survey");toast("ロックしました")};
+$("#pinChange").onclick=()=>{if(STAFF){pinNext="settings";pinShow("new1")}};
+function showView(v){
+  if((v==="settings"||v==="history")&&!STAFF){staffOpen(v);return}
+  if(v==="survey"&&STAFF)lockStaff();$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$$(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.v===v?"page":"false"));
   if(v==="history")renderHist();if(v==="settings")renderSettings();if(v==="proposal"){renderProposal()}scrollTo(0,0)}
-$$(".tab").forEach(t=>t.onclick=()=>showView(t.dataset.v));
+$$(".tab[data-v]").forEach(t=>t.onclick=()=>showView(t.dataset.v));
 
 (async()=>{if(IN_CLAUDE)$("#printB").hidden=true;saveSet();renderStep();for(const [k] of SLOTS){const v=await idb.get("ph_"+k);if(v)PHOTOS[k]=v}renderIntro()})();
 </script>
