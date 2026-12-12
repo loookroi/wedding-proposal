@@ -512,7 +512,7 @@ function gen(a){
 }
 
 /* ================= 提案書ページ ================= */
-const DEF={cover:["rc5","rc1","rc6"],chapel:["rc4","rc3","chapel2"],garden:["rc1","petal","rc3"],hall:["rc6","rc2","rc6"],table:["rc2","hall3","hall2"],flower:["flower1","flower2","flower3"],food:["food1","food2","food3"],drink:["drink1","drink2","drink3"],cake:["cake1","cake2","cake3"],dress:["dress1","dress2","hero"],tux:["tux","photo2"],makeup:["makeup1","makeup2"],photo:["rc5","photo3","photo1"],gift:["gift1","gift2","gift3"],paper:["paper1","paper2","paper3"],mapping:["rc7","rc8","rc9"]};
+const DEF={cover:["rc5","rc1","rc6"],chapel:["rc4","rc3","v7"],garden:["rc1","petal","rc3"],hall:["rc6","rc2","hf","hv","hc"],table:["rc2","hv","hc"],flower:["v6","flower2","flower3"],food:["v14","v1","v13","v2","v15","v12"],drink:["drink1","drink2","drink3"],cake:["v9","v10","v11","v8"],dress:["dress1","dress2","hero"],tux:["tux","photo2"],makeup:["makeup1","makeup2"],photo:["rc5","photo3","photo1"],gift:["gift1","gift2","gift3"],paper:["paper1","paper2","paper3"],mapping:["rc7","rc8","rc9"]};
 const phu=(slot,i)=>{const l=PHOTOS[slot]||[];if(l.length)return l[i%l.length].url;const d=DEF[slot];return d?"img/"+d[i%d.length]+".jpg":null};
 function ph(slot,i=0,cls="",cap=""){const u=phu(slot,i);const lab=(SLOTS.find(s=>s[0]===slot)||[,""])[1];
   return u?`<div class="ph ${cls}" style="background-image:url('${esc(u)}')"></div>`:`<div class="ph ph-e ${cls}"><span>PHOTO<small>${cap||lab}</small></span></div>`}
