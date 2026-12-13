@@ -397,9 +397,10 @@ const PRICE_ROWS=[
  ["gift","返礼品（1名あたり）",[2500,3500,5000]],
  ["map","プロジェクションマッピング（1種あたり）",[200000,200000,200000]]
 ];
-const DEF={name:"〇〇セレモニーホール",tel:"",addr:"",co:"ルミナライズ株式会社",staff:"",price:Object.fromEntries(PRICE_ROWS.map(r=>[r[0],r[2].slice()]))};
+const DEF={name:"〇〇セレモニーホール",tel:"",addr:"",co:"株式会社ベルコ",staff:"",price:Object.fromEntries(PRICE_ROWS.map(r=>[r[0],r[2].slice()]))};
 let SET=Object.assign({},DEF,ls.get("fpm_set",{}));
 SET.price=Object.assign({},DEF.price,SET.price||{});
+if(SET.co==="ルミナライズ株式会社")SET.co="株式会社ベルコ"; // 旧い初期値を新しい会社名に
 const saveSet=()=>{ls.set("fpm_set",SET);$("#brandName").textContent=SET.name||"オリジナル葬儀 提案書メーカー"};
 
 /* ================= アンケート ================= */
